@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
+<link rel="icon" href="data:,">
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
 <title>Unsere kleine Welt</title>
 <meta name="theme-color" content="#fdf6ec" />
-<meta name="description" content="Eine gemütliche, private Insel, auf der jede Erinnerung ein kleines Gebäude wird." />
+<meta name="description" content="Eine gemütliche Insel, auf der jede Erinnerung ein kleines Gebäude wird." />
 <script src="https://cdn.tailwindcss.com/3.4.5"></script>
 <script>
   tailwind.config = {
@@ -22,7 +23,7 @@
     --sal:env(safe-area-inset-left,0px);
     --sar:env(safe-area-inset-right,0px);
   }
-  html,body{height:100%;margin:0;overscroll-behavior:none}
+  html,body{min-height:100dvh;margin:0;overflow-x:hidden;overscroll-behavior:none}
   body{background:#fdf6ec;font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#3b2f2a;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
   #canvas-wrap{position:fixed;inset:0;background:linear-gradient(#bfe6ff,#e9f7ef);transition:background 1s}
   #canvas-wrap canvas{display:block;width:100%;height:100%;touch-action:none}
@@ -64,11 +65,10 @@
   .icon-pill{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:9999px;font-size:18px;transition:transform .12s,background .2s}
   .icon-pill:active{transform:scale(.93)}
   .time-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.35rem .7rem;border-radius:9999px;font-size:11px;font-weight:600;color:#39668a}
-  @media (max-width:400px){.chip-title .mt .opt{display:none}}
+  @media (max-width:480px){.chip-title .mt .opt{display:none}}
 
   .sheet{
-    position:fixed;left:0;right:0;bottom:0;z-index:24;
-    background:linear-gradient(rgba(253,246,236,0) 0%,rgba(253,246,236,.75) 26%,#fdf6ec 60%);
+    position:fixed;left:0;right:0;z-index:24;
     transition:transform .28s cubic-bezier(.22,.9,.3,1);
     touch-action:pan-y;
   }
@@ -83,6 +83,49 @@
 
   #fb-banner{position:fixed;top:calc(var(--sat) + 10px);left:50%;transform:translateX(-50%);z-index:80;padding:.5rem 1rem;border-radius:9999px;font-size:12px;font-weight:600;display:none}
   #fb-banner.show{display:block}
+
+  #app{position:relative;overflow-wrap:anywhere}
+  body:has(.float-top){overflow:hidden;height:100dvh}
+  button,label.btn,.sheet-handle{min-height:44px;touch-action:manipulation}
+  button:disabled{opacity:.62;cursor:wait}
+  #app input,#app textarea,#app select{min-width:0;max-width:100%;font-size:16px}
+  #app input:not([type=file]){min-height:48px}
+  #e-date,#e-mood{height:50px}
+  #e-date{-webkit-appearance:none;appearance:none}
+  #app .grid>*{min-width:0}
+  #app .welcome{padding-left:calc(16px + var(--sal));padding-right:calc(16px + var(--sar))}
+  #app input[type=file]::file-selector-button{min-height:44px}
+  #avatar-picker{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  #avatar-picker button{display:grid;place-items:center;line-height:1}
+  #avatar-picker button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #e07856}
+  .icon-pill{flex:none}
+  .avatar-stack,.avatar,.avatar-ico{flex-shrink:0}
+  .avatar-stack{display:flex;align-items:center}
+  .profile-chip .partner{display:flex}
+  .time-chip{white-space:nowrap;min-height:32px}
+  @media(max-width:480px){
+    .float-top .time-chip{font-size:10px;padding:4px 8px}
+    .float-top .profile-chip{gap:6px;flex:1 1 0!important}
+    .float-top .chip-title .nm{font-size:13px}
+    .float-top>.time-chip+div{display:none}
+  }
+  .modal-scroll{overflow-x:hidden}
+  .modal-scroll>.sticky{z-index:2;gap:8px}
+  .modal-sheet{max-height:calc(100dvh - var(--sat) - 12px);max-width:min(28rem,100% - var(--sal) - var(--sar))}
+  label.btn{display:inline-flex;align-items:center;justify-content:center}
+  #sheet{bottom:calc(var(--sab) + 76px);padding:0 var(--sar) 0 var(--sal);margin:auto;max-width:48rem;border-radius:24px 24px 0 0}
+  #sheet-handle{touch-action:none;width:fit-content;margin:0 auto;padding:0 16px;border-radius:24px;background:rgba(255,253,249,.88)}
+  #sheet.open{background:#fdf6ec;box-shadow:0 calc(var(--sab) + 76px) 0 #fdf6ec}
+  #sheet.open #sheet-handle{background:transparent}
+  #sheet-body{padding-bottom:12px;max-height:min(62dvh,100dvh - var(--sat) - var(--sab) - 140px)}
+  #fb-banner{width:max-content;max-width:calc(100% - 32px);max-height:35dvh;overflow:auto;overflow-wrap:anywhere;border-radius:16px;text-align:center;pointer-events:none}
+  @media(max-width:359px){
+    #avatar-picker{gap:4px}
+    .time-chip{display:none}
+    .modal-scroll .card{padding:12px}
+    #app .card.p-6{padding:16px}
+    #sheet-handle .sheet-pill{width:26px}
+  }
 </style>
 </head>
 <body>
@@ -90,17 +133,13 @@
 <div id="app"></div>
 <div id="fb-banner" role="status" aria-live="polite"></div>
 
-<!-- ============================================================
-     FIREBASE LAYER (module load order matters: this runs first
-     and defines window.OLWStore synchronously so the UI script
-     can rely on it). The Firebase SDK itself is loaded lazily
-     inside init() so the module can boot instantly.
-     ============================================================ -->
 <script type="module">
-// This module runs before the UI classic script? No – classic scripts run
-// before deferred modules. To make sure window.OLWStore is always present,
-// we also provide a stub in the classic script below. Here we *upgrade* the
-// stub with the real implementation.
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {
+  getFirestore, doc, getDocFromServer, updateDoc, collection, query, where, limit,
+  getDocsFromServer, onSnapshot, serverTimestamp, runTransaction
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
 const firebaseConfig = {
   apiKey: "AIzaSyA0R-OEQZHYzJ8S5VDtWejfmo9cu-7WXzw",
   authDomain: "ourlittleworld-865ac.firebaseapp.com",
@@ -110,460 +149,272 @@ const firebaseConfig = {
   appId: "1:142946300778:web:1a050f99990e4acf22ab13"
 };
 
-let app = null, auth = null, db = null, storage = null;
-let initError = null;
-let currentSub = null;
-let fbModules = null;
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const SESSION = 'olw_userId';
+const userRef = id => doc(db, 'users', id);
+const islandRef = id => doc(db, 'islands', id);
+const memories = id => collection(islandRef(id), 'memories');
+const issue = (code, message) => Object.assign(new Error(message), { code });
+const timeoutError = () => issue('deadline-exceeded', 'Nach 10 Sekunden fehlt die Bestätigung. Bitte prüfe deine Verbindung und den aktuellen Stand.');
 
-/* ---------- helpers ---------- */
-function codeErr(code, msg) { const e = new Error(msg || code); e.code = code; return e; }
-
-function hasCrypto() {
-  return typeof crypto !== 'undefined' && crypto && typeof crypto.getRandomValues === 'function';
-}
-function randomSalt() {
-  const a = new Uint8Array(16);
-  if (hasCrypto()) crypto.getRandomValues(a);
-  else for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256);
-  return Array.from(a).map(b => b.toString(16).padStart(2, '0')).join('');
-}
-async function sha256Hex(text) {
-  const enc = new TextEncoder().encode(text);
-  if (typeof crypto !== 'undefined' && crypto.subtle) {
-    const buf = await crypto.subtle.digest('SHA-256', enc);
-    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+// Stop waiting after 10 s. A commit already sent to Firestore cannot be cancelled.
+async function timed(work) {
+  const end = Date.now() + 10000;
+  let timer;
+  function check() {
+    if (Date.now() >= end) throw timeoutError();
+    if (!navigator.onLine) throw issue('offline', 'Du bist offline. Bitte verbinde dich mit dem Internet.');
   }
-  // Fallback simple hash (not cryptographically strong, only for environment without SubtleCrypto)
-  let h1 = 0x12345678, h2 = 0x9abcdef0;
-  for (let i = 0; i < enc.length; i++) {
-    h1 = (h1 ^ enc[i]) * 16777619 >>> 0;
-    h2 = (h2 + enc[i] * (i + 1)) >>> 0;
-  }
-  return (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')).repeat(4);
-}
-async function pinHash(pin, salt) {
-  let h = await sha256Hex(salt + '|' + pin);
-  for (let i = 0; i < 500; i++) h = await sha256Hex(h + salt);
-  return h;
-}
-function syntheticEmail(normalizedName) {
-  const safe = normalizedName.replace(/[^a-z0-9]/g, c => '_' + c.charCodeAt(0).toString(16));
-  return safe + '@olw.local';
-}
-const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-function genCode() {
-  const a = new Uint32Array(6);
-  if (hasCrypto()) crypto.getRandomValues(a);
-  else for (let i = 0; i < 6; i++) a[i] = Math.floor(Math.random() * 4294967296);
-  let out = '';
-  for (let i = 0; i < 6; i++) out += CHARS[a[i] % CHARS.length];
-  return out;
-}
-function tsToMs(v) {
-  if (!v) return 0;
-  if (typeof v === 'number') return v;
-  if (typeof v.toMillis === 'function') return v.toMillis();
-  const d = v instanceof Date ? v : new Date(v);
-  return isNaN(d.getTime()) ? 0 : d.getTime();
+  try {
+    check();
+    return await Promise.race([
+      new Promise((_, reject) => { timer = setTimeout(() => reject(timeoutError()), 10000); }),
+      work(check)
+    ]);
+  } finally { clearTimeout(timer); }
 }
 
-/* ---------- lazy SDK loader ---------- */
-async function loadModules() {
-  if (fbModules) return fbModules;
-  const [appM, authM, dbM, storageM] = await Promise.all([
-    import("https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js"),
-    import("https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js"),
-    import("https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js"),
-    import("https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js"),
-  ]);
-  fbModules = { appM, authM, dbM, storageM };
-  return fbModules;
+// Transactions fail offline instead of queuing unconfirmed changes for later.
+function transact(check, work) {
+  check();
+  return runTransaction(db, async tx => {
+    check();
+    const result = await work(tx);
+    check();
+    return result;
+  });
 }
+function message(err, action) {
+  if (['NAME_TAKEN','WRONG_PIN','NO_NAME','INVALID_NAME'].includes(err.code)) return err.message;
+  return action + ' (' + (err.code || 'unbekannt') + ') – ' + err.message;
+}
+function profile(avatar) {
+  return typeof avatar === 'string' && /^data:image\/(jpeg|webp);base64,/.test(avatar)
+    ? { avatar: '🦊', photo: avatar }
+    : { avatar: AVATARS.includes(avatar) ? avatar : '🦊', photo: null };
+}
+function nameId(name) {
+  const id = name.trim().toLowerCase();
+  if (!id || id.includes('/') || /^\.{1,2}$|^__.*__$/.test(id))
+    throw issue('INVALID_NAME', 'Bitte wähle einen anderen Namen ohne Schrägstrich.');
+  return id;
+}
+function islandData(snap) {
+  const {name, code, members, updatedAt} = snap.data();
+  return {id: snap.id, name, code, members, updatedAt};
+}
+function memoryData(snap) {
+  const m = snap.data();
+  return { ...m, id: snap.id, photo: m.photoUrl || null,
+    author: m.createdBy ? (m.createdBy === S.me.id ? 'me' : 'partner') : m.author || 'me',
+    updatedAt: m.updatedAt?.toMillis?.() || 0, version: m.updatedAt };
+}
+function memoryFields(m) {
+  return {title:m.title, category:m.category, date:m.date || '', note:m.note || '',
+    mood:m.mood || '', photoUrl:m.photo || null, slotIndex:m.slotIndex ?? 0};
+}
+function requireIsland(snap) {
+  if (!snap.exists() || !snap.data().members.includes(S.me.id))
+    throw issue('not-found', 'Diese Insel ist nicht mehr verfügbar.');
+}
+const conflict = () => issue('aborted', 'Die Insel wurde gerade geändert. Bitte prüfe die Änderungen und versuche es erneut.');
 
-/* ---------- public API ---------- */
-const OLWStore = {
-  initError: null,
-
-  async init() {
-    try {
-      const { appM, authM, dbM, storageM } = await loadModules();
-      app = appM.initializeApp(firebaseConfig);
-      auth = authM.getAuth(app);
-      db = dbM.getFirestore(app);
-      storage = storageM.getStorage(app);
-
-      // Warm up: ensure auth can connect (anonymous or existing)
-      await new Promise((resolve) => {
-        const unsub = authM.onAuthStateChanged(auth, (u) => { unsub(); resolve(u); }, () => { unsub(); resolve(null); });
-        setTimeout(() => { try { unsub(); } catch (e) {} resolve(auth.currentUser); }, 4000);
-      });
-      if (!auth.currentUser) {
-        try { await authM.signInAnonymously(auth); }
-        catch (e) { initError = e; }
-      }
-      return true;
-    } catch (e) {
-      initError = e;
-      this.initError = e;
-      console.error('Firebase init failed', e);
-      return false;
-    }
-  },
-
-  async restoreSession() {
-    if (!db) return null;
-    let userId = null;
-    try { userId = localStorage.getItem('olw_userId'); } catch (e) {}
-    if (!userId) return null;
-    const { doc, getDoc } = fbModules.dbM;
-    try {
-      const snap = await getDoc(doc(db, 'users', userId));
-      if (!snap.exists()) { try { localStorage.removeItem('olw_userId'); } catch (e) {} return null; }
-      const u = snap.data();
-      this._uid = userId;
-      const me = {
-        userId, displayName: u.displayName || 'Du', avatarEmoji: u.avatarEmoji || '🦊',
-        avatarUrl: u.avatarUrl || null, islandId: u.islandId || null, code: u.code || null
-      };
-      let island = null;
-      if (me.islandId) {
-        const islSnap = await getDoc(doc(db, 'islands', me.islandId));
-        if (islSnap.exists()) island = Object.assign({ id: me.islandId }, islSnap.data());
-      }
-      return { me, island };
-    } catch (e) {
-      console.warn('restoreSession failed', e);
-      return null;
-    }
-  },
-
-  async register(name, pin, profile) {
-    if (!db || !auth) throw codeErr('NO_DB', 'Keine Verbindung.');
-    const { collection, query, where, getDocs, limit, doc, setDoc, serverTimestamp, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInAnonymously } = fbModules.dbM;
-    const authM = fbModules.authM;
-    const normalizedName = String(name).trim().toLowerCase();
-    const email = syntheticEmail(normalizedName);
-
-    const taken = await getDocs(query(collection(db, 'users'), where('normalizedName', '==', normalizedName), limit(1)));
-    if (!taken.empty) throw codeErr('NAME_TAKEN', 'Dieser Name ist bereits vergeben.');
-
-    const salt = randomSalt();
-    const ph = await pinHash(pin, salt);
-    let uid = null;
-
-    try {
-      if (auth.currentUser && auth.currentUser.isAnonymous) { try { await signOut(auth); } catch (e) {} }
-      let cred = null;
-      const pass = pin.replace(/[^0-9a-z]/gi, '') + '!Aa1';
-      try {
-        cred = await authM.createUserWithEmailAndPassword(auth, email, pass);
-      } catch (e) {
-        if (e.code === 'auth/email-already-in-use') {
-          try { cred = await authM.signInWithEmailAndPassword(auth, email, pass); }
-          catch (e2) { throw codeErr('NAME_TAKEN', 'Dieser Name ist bereits vergeben.'); }
-        } else throw e;
-      }
-      uid = cred.user.uid;
-    } catch (e) {
-      if (!auth.currentUser) { try { await authM.signInAnonymously(auth); } catch (e2) {} }
-      if (e.code === 'auth/email-already-in-use') throw codeErr('NAME_TAKEN', 'Dieser Name ist bereits vergeben.');
-      throw e;
-    }
-
-    this._uid = uid;
-    const userRef = doc(db, 'users', uid);
-    const userDoc = {
-      displayName: name.trim(),
-      normalizedName,
-      pinHash: ph,
-      salt,
-      avatarEmoji: profile.avatarEmoji || '🦊',
-      avatarUrl: profile.avatarUrl || null,
-      islandId: null,
-      code: null,
-      createdAt: serverTimestamp(),
-      lastActiveAt: serverTimestamp(),
-      emailKey: email
-    };
-    await setDoc(userRef, userDoc);
-    try { localStorage.setItem('olw_userId', uid); } catch (e) {}
-
-    return {
-      me: { userId: uid, displayName: userDoc.displayName, avatarEmoji: userDoc.avatarEmoji, avatarUrl: userDoc.avatarUrl, islandId: null, code: null },
-      island: null
-    };
+const store = {
+  async register(name, pin, avatar) {
+    const id = nameId(name);
+    const displayName = name.trim();
+    await timed(check => transact(check, async tx => {
+      const ref = userRef(id);
+      if ((await tx.get(ref)).exists()) throw issue('NAME_TAKEN', 'Dieser Name ist bereits vergeben.');
+      tx.set(ref, {displayName, normalizedName:id, pin:pin.trim(), avatar, islandId:null,
+        createdAt:serverTimestamp(), lastActiveAt:serverTimestamp()});
+    }));
+    return {me:{id, displayName, avatar}, island:null};
   },
 
   async login(name, pin) {
-    if (!db) throw codeErr('NO_DB', 'Keine Verbindung.');
-    const { collection, query, where, getDocs, limit, doc, updateDoc, getDoc, serverTimestamp, signOut, signInWithEmailAndPassword, signInAnonymously } = fbModules.dbM;
-    const authM = fbModules.authM;
-    const normalizedName = String(name).trim().toLowerCase();
-    const q = await getDocs(query(collection(db, 'users'), where('normalizedName', '==', normalizedName), limit(1)));
-    if (q.empty) throw codeErr('NOT_FOUND', 'Name nicht gefunden.');
-    const uDoc = q.docs[0];
-    const u = uDoc.data();
-    const ph = await pinHash(pin, u.salt || '');
-    if (ph !== u.pinHash) throw codeErr('WRONG_PIN', 'PIN ist falsch.');
-
-    const email = u.emailKey || syntheticEmail(normalizedName);
-    const pass = pin.replace(/[^0-9a-z]/gi, '') + '!Aa1';
-    try {
-      if (auth.currentUser) { try { await authM.signOut(auth); } catch (e) {} }
-      try { await authM.signInWithEmailAndPassword(auth, email, pass); }
-      catch (e) { try { await authM.signInAnonymously(auth); } catch (e2) {} }
-    } catch (e) { /* continue */ }
-
-    this._uid = uDoc.id;
-    try { await updateDoc(doc(db, 'users', uDoc.id), { lastActiveAt: serverTimestamp() }); } catch (e) {}
-    try { localStorage.setItem('olw_userId', uDoc.id); } catch (e) {}
-
-    const me = {
-      userId: uDoc.id, displayName: u.displayName || name,
-      avatarEmoji: u.avatarEmoji || '🦊', avatarUrl: u.avatarUrl || null,
-      islandId: u.islandId || null, code: u.code || null
-    };
-    let island = null;
-    if (me.islandId) {
-      const islSnap = await getDoc(doc(db, 'islands', me.islandId));
-      if (islSnap.exists()) island = Object.assign({ id: me.islandId }, islSnap.data());
-    }
-    return { me, island };
-  },
-
-  async logout() {
-    try { if (auth && fbModules) await fbModules.authM.signOut(auth); } catch (e) {}
-    try { localStorage.removeItem('olw_userId'); } catch (e) {}
-    this._uid = null;
-  },
-
-  async updateProfile(patch) {
-    const { doc, setDoc } = fbModules.dbM;
-    const uid = this._uid || (auth.currentUser && auth.currentUser.uid);
-    if (!uid) return;
-    this._uid = uid;
-    await setDoc(doc(db, 'users', uid), patch, { merge: true });
-  },
-
-  async uniqueIslandCode() {
-    const { collection, where, query, limit, getDocs } = fbModules.dbM;
-    for (let attempt = 0; attempt < 6; attempt++) {
-      const code = genCode();
-      const snap = await getDocs(query(collection(db, 'islands'), where('code', '==', code), limit(1)));
-      if (snap.empty) return code;
-    }
-    throw codeErr('CODE_TAKEN', 'Insel-Code konnte nicht erzeugt werden.');
-  },
-
-  async createIsland(name) {
-    const { collection, doc, setDoc, serverTimestamp } = fbModules.dbM;
-    const uid = this._uid || (auth.currentUser && auth.currentUser.uid);
-    if (!uid) throw codeErr('NO_USER', 'Nicht angemeldet.');
-    const code = await this.uniqueIslandCode();
-    const islRef = doc(collection(db, 'islands'));
-    const data = {
-      code,
-      name: name || 'Unsere kleine Welt',
-      members: [uid],
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    };
-    await setDoc(islRef, data);
-    await setDoc(doc(db, 'users', uid), { islandId: islRef.id, code }, { merge: true });
-    return { id: islRef.id, code, name: data.name, members: data.members };
-  },
-
-  async joinIsland(code) {
-    const { collection, query, where, getDocs, limit, doc, updateDoc, setDoc, serverTimestamp } = fbModules.dbM;
-    const uid = this._uid || (auth.currentUser && auth.currentUser.uid);
-    if (!uid) throw codeErr('NO_USER', 'Nicht angemeldet.');
-    const q = await getDocs(query(collection(db, 'islands'), where('code', '==', code.toUpperCase()), limit(1)));
-    if (q.empty) throw codeErr('NOT_FOUND', 'Insel-Code nicht gefunden.');
-    const islDoc = q.docs[0];
-    const isl = islDoc.data();
-    const members = Array.isArray(isl.members) ? isl.members.slice() : [];
-    if (!members.includes(uid)) {
-      if (members.length >= 2) throw codeErr('FULL', 'Diese Insel ist schon voll.');
-      members.push(uid);
-      await updateDoc(doc(db, 'islands', islDoc.id), { members, updatedAt: serverTimestamp() });
-    }
-    await setDoc(doc(db, 'users', uid), { islandId: islDoc.id, code: isl.code }, { merge: true });
-    return { id: islDoc.id, code: isl.code, name: isl.name, members };
-  },
-
-  async renameIsland(islandId, name) {
-    const { doc, updateDoc, serverTimestamp } = fbModules.dbM;
-    await updateDoc(doc(db, 'islands', islandId), { name, updatedAt: serverTimestamp() });
-  },
-
-  async saveMemory(islandId, mem, authorName) {
-    const { doc, setDoc, serverTimestamp } = fbModules.dbM;
-    const storageM = fbModules.storageM;
-    const uid = this._uid || (auth.currentUser && auth.currentUser.uid);
-    const memRef = doc(db, 'islands', islandId, 'memories', mem.id);
-    let photoUrl = mem.photo || null;
-    if (photoUrl && photoUrl.startsWith('data:image') && storage) {
-      try {
-        const path = `islands/${islandId}/photos/${mem.id}.jpg`;
-        const ref = storageM.ref(storage, path);
-        await storageM.uploadString(ref, photoUrl, 'data_url', { contentType: 'image/jpeg' });
-        photoUrl = await storageM.getDownloadURL(ref);
-      } catch (e) {
-        console.warn('Storage upload failed, keeping inline photo', e);
+    const id = nameId(name);
+    return timed(check => transact(check, async tx => {
+      const ref = userRef(id);
+      const snap = await tx.get(ref);
+      if (!snap.exists()) throw issue('NO_NAME', 'Name nicht gefunden.');
+      const data = snap.data();
+      if (pin !== undefined && data.pin !== pin.trim()) throw issue('WRONG_PIN', 'PIN ist falsch.');
+      if (data.normalizedName !== id || typeof data.pin !== 'string')
+        throw issue('legacy-account', 'Dieses ältere Konto muss zuerst übertragen werden.');
+      let island = null;
+      if (data.islandId) {
+        const isl = await tx.get(islandRef(data.islandId));
+        if (isl.exists() && isl.data().members.includes(id)) island = islandData(isl);
       }
-    }
-    const data = {
-      title: mem.title,
-      category: mem.category,
-      date: mem.date || '',
-      note: mem.note || '',
-      mood: mem.mood || '',
-      photoUrl,
-      createdBy: uid || 'anon',
-      authorName: authorName || 'Du',
-      author: mem.author || 'me',
-      slotIndex: 0,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    };
-    await setDoc(memRef, data, { merge: true });
-    return Object.assign({ id: mem.id, photo: photoUrl }, data);
+      tx.update(ref, {lastActiveAt:serverTimestamp(), islandId:island?.id || null});
+      return {me:{id, displayName:data.displayName, avatar:data.avatar}, island};
+    }));
   },
 
-  async deleteMemory(islandId, memoryId) {
-    const { doc, deleteDoc } = fbModules.dbM;
-    await deleteDoc(doc(db, 'islands', islandId, 'memories', memoryId));
-  },
-
-  async deleteIsland(islandId) {
-    const { collection, getDocs, deleteDoc, doc, setDoc } = fbModules.dbM;
-    const uid = this._uid || (auth.currentUser && auth.currentUser.uid);
-    try {
-      const memSnap = await getDocs(collection(db, 'islands', islandId, 'memories'));
-      const dels = [];
-      memSnap.forEach(d => dels.push(deleteDoc(d.ref)));
-      await Promise.all(dels);
-    } catch (e) { /* ignore */ }
-    try { await deleteDoc(doc(db, 'islands', islandId)); } catch (e) { /* ignore */ }
-    if (uid) await setDoc(doc(db, 'users', uid), { islandId: null, code: null }, { merge: true });
-  },
-
-  unsubscribe() {
-    if (currentSub) { try { currentSub(); } catch (e) {} currentSub = null; }
-  },
-
-  subscribe(islandId, handlers) {
-    this.unsubscribe();
-    const { collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc } = fbModules.dbM;
-    const unsubs = [];
-    const memQuery = collection(db, 'islands', islandId, 'memories');
-    unsubs.push(onSnapshot(memQuery, (snap) => {
-      const mems = [];
-      snap.forEach(d => {
-        const v = d.data();
-        mems.push({
-          id: d.id,
-          title: v.title || 'Ohne Titel',
-          category: v.category || 'coffee',
-          date: v.date || '',
-          note: v.note || '',
-          mood: v.mood || '',
-          photo: v.photoUrl || null,
-          author: v.author || 'me',
-          authorName: v.authorName || '',
-          updatedAt: tsToMs(v.updatedAt),
-          createdAt: tsToMs(v.createdAt)
-        });
+  connect(code) {
+    const id = S.me.id;
+    const creating = !code;
+    const key = code || makeCode();
+    return timed(async check => {
+      let ref = islandRef(key);
+      // Older islands used an auto-ID separate from the invitation code.
+      if (!creating && !(await getDocFromServer(ref)).exists()) {
+        const result = await getDocsFromServer(query(collection(db,'islands'), where('code','==',key), limit(1)));
+        if (result.empty) throw issue('NO_CODE', 'Dieser Insel-Code wurde nicht gefunden.');
+        ref = result.docs[0].ref;
+      }
+      return transact(check, async tx => {
+        const [user, snap] = await Promise.all([tx.get(userRef(id)), tx.get(ref)]);
+        const linked = user.data()?.islandId;
+        if (linked) {
+          const existing = await tx.get(islandRef(linked));
+          if (existing.exists() && existing.data().members.includes(id)) return islandData(existing);
+        }
+        let island;
+        if (creating) {
+          if (snap.exists()) throw conflict();
+          island = {code:key, name:'Unsere kleine Welt', members:[id]};
+          tx.set(ref, {...island, createdAt:serverTimestamp(), updatedAt:serverTimestamp()});
+        } else {
+          if (!snap.exists() || snap.data().code !== key) throw issue('NO_CODE', 'Dieser Insel-Code wurde nicht gefunden.');
+          island = islandData(snap);
+          if (!island.members.includes(id)) {
+            if (island.members.length >= 2) throw issue('FULL', 'Diese Insel ist schon voll.');
+            island.members = [...island.members, id];
+            tx.update(ref, {members:island.members, updatedAt:serverTimestamp()});
+          }
+        }
+        tx.update(user.ref, {islandId:ref.id, lastActiveAt:serverTimestamp()});
+        return {...island, id:ref.id};
       });
-      handlers.onMemories && handlers.onMemories(mems);
-    }, (err) => { console.warn('memories snapshot error', err); }));
+    });
+  },
 
-    unsubs.push(onSnapshot(doc(db, 'islands', islandId), (snap) => {
-      if (!snap.exists()) return;
-      const v = snap.data();
-      handlers.onIsland && handlers.onIsland({ id: islandId, code: v.code, name: v.name, members: v.members || [] });
-      const uid = this._uid || (auth.currentUser && auth.currentUser.uid);
-      const members = Array.isArray(v.members) ? v.members : [];
-      const partnerId = members.find(m => m !== uid);
-      if (!partnerId) { handlers.onPartner && handlers.onPartner(null); return; }
-      getDoc(doc(db, 'users', partnerId)).then(ps => {
-        if (!ps.exists()) { handlers.onPartner && handlers.onPartner(null); return; }
-        const p = ps.data();
-        const lastActive = tsToMs(p.lastActiveAt);
-        const online = (Date.now() - lastActive) < 65000;
-        handlers.onPartner && handlers.onPartner(online ? {
-          displayName: p.displayName || 'Partner',
-          avatarEmoji: p.avatarEmoji || '🐰',
-          avatarUrl: p.avatarUrl || null,
-          lastActiveAt: lastActive
-        } : null);
-      }).catch(() => { handlers.onPartner && handlers.onPartner(null); });
-    }, (err) => { console.warn('island snapshot error', err); }));
+  changeMemory(m, remove = false) {
+    const ref = islandRef(S.island.id);
+    const item = doc(memories(ref.id), m.id);
+    return timed(check => transact(check, async tx => {
+      const [isl, old] = await Promise.all([tx.get(ref), tx.get(item)]);
+      requireIsland(isl);
+      if (old.exists() ? !old.data().updatedAt?.isEqual(m.version) : !!m.version) throw conflict();
+      if (remove) tx.delete(item);
+      else {
+        const fields = {...memoryFields(m), updatedAt:serverTimestamp()};
+        if (old.exists()) tx.update(item, fields);
+        else tx.set(item, {...fields, createdAt:serverTimestamp(), createdBy:S.me.id, authorName:S.me.displayName, author:'me'});
+      }
+      tx.update(ref, {updatedAt:serverTimestamp()});
+    }));
+  },
 
-    const hb = setInterval(() => {
-      const uid = this._uid || (auth.currentUser && auth.currentUser.uid);
-      if (uid) setDoc(doc(db, 'users', uid), { lastActiveAt: serverTimestamp() }, { merge: true }).catch(() => {});
+  saveIsland(name, full) {
+    const ref = islandRef(S.island.id);
+    const previousName = S.world.name;
+    return timed(async check => {
+      let items = full ? S.world.memory.slice() : [];
+      if (full && !S.synced) {
+        const snap = await getDocsFromServer(memories(ref.id));
+        check();
+        items = snap.docs.map(memoryData);
+      }
+      // Keep photo-heavy commits below the Firestore request size limit.
+      const groups = [[]];
+      let bytes = 0;
+      for (const m of items) {
+        const size = (m.photo?.length || 0) + 8192;
+        if (bytes + size > 7000000 || groups.at(-1).length >= 400) { groups.push([]); bytes = 0; }
+        groups.at(-1).push(m);
+        bytes += size;
+      }
+      for (const group of groups) {
+        await transact(check, async tx => {
+          const [isl, ...docs] = await Promise.all([tx.get(ref), ...group.map(m => tx.get(doc(memories(ref.id),m.id)))]);
+          requireIsland(isl);
+          if (isl.data().name !== previousName && isl.data().name !== name) throw conflict();
+          docs.forEach((snap, i) => {
+            const m = group[i];
+            if (!snap.exists() || !snap.data().updatedAt?.isEqual(m.version)) throw conflict();
+            // Preserve original author, creation time and the timestamps used by the 3D slot order.
+            tx.update(snap.ref, memoryFields(m));
+          });
+          const {members, code} = isl.data();
+          tx.update(ref, {name, members, code, updatedAt:serverTimestamp()});
+        });
+      }
+    });
+  },
+
+  deleteIsland() {
+    const ref = islandRef(S.island.id);
+    return timed(async check => {
+      const before = await getDocFromServer(ref);
+      requireIsland(before);
+      const items = await getDocsFromServer(memories(ref.id));
+      await transact(check, async tx => {
+        const isl = await tx.get(ref);
+        requireIsland(isl);
+        if (!isl.data().updatedAt.isEqual(before.data().updatedAt)) throw conflict();
+        const users = await Promise.all(isl.data().members.map(id => tx.get(userRef(id))));
+        for (const user of users) {
+          if (user.data()?.islandId === ref.id) tx.update(user.ref, {islandId:null});
+        }
+        items.forEach(item => tx.delete(item.ref));
+        tx.delete(ref);
+      });
+    });
+  },
+
+  unsubscribe() { this.stop?.(); this.stop = null; },
+  subscribe(id) {
+    this.unsubscribe();
+    const me = S.me.id;
+    const error = err => setBanner('err', message(err, 'Abgleich fehlgeschlagen'));
+    let stopPartner, partnerId, expiry;
+    const stopItems = onSnapshot(memories(id), {includeMetadataChanges:true}, snap => {
+      if (snap.metadata.hasPendingWrites || snap.metadata.fromCache) return;
+      const next = snap.docs.map(memoryData);
+      const unchanged = S.synced && next.length === S.world.memory.length && next.every((m,i) =>
+        m.id === S.world.memory[i].id && m.version?.isEqual(S.world.memory[i].version));
+      if (unchanged) return;
+      S.synced = true;
+      S.world.memory = next;
+      if (S.ui.drawer && !S.world.memory.some(m => m.id === S.ui.drawer)) S.ui.drawer = null;
+      rebuildBuildings();
+      refreshWorld();
+    }, error);
+    const stopIsland = onSnapshot(islandRef(id), {includeMetadataChanges:true}, snap => {
+      if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+      if (!snap.exists()) { leaveIsland(); return; }
+      S.island = islandData(snap);
+      S.world.name = S.island.name;
+      const next = S.island.members.find(member => member !== me);
+      if (next !== partnerId) {
+        stopPartner?.();
+        clearTimeout(expiry);
+        partnerId = next;
+        setPartner(null);
+        if (next) stopPartner = onSnapshot(userRef(next), user => {
+          clearTimeout(expiry);
+          const p = user.data();
+          const lastActiveAt = p?.lastActiveAt?.toMillis() || 0;
+          const remaining = lastActiveAt + 65000 - Date.now();
+          if (!p || remaining <= 0) return setPartner(null);
+          setPartner({displayName:p.displayName, ...profile(p.avatar), lastActiveAt});
+          expiry = setTimeout(() => setPartner(null), remaining);
+        }, error);
+      }
+      refreshWorld();
+    }, error);
+    const heartbeat = setInterval(async () => {
+      if (document.hidden || !navigator.onLine) return;
+      try { await timed(() => updateDoc(userRef(me), {lastActiveAt:serverTimestamp()})); }
+      catch (err) { if (S.me?.id === me) error(err); }
     }, 30000);
-    unsubs.push(() => clearInterval(hb));
-
-    currentSub = () => { unsubs.forEach(fn => { try { fn(); } catch (e) {} }); };
+    this.stop = () => { stopIsland(); stopItems(); stopPartner?.(); clearInterval(heartbeat); clearTimeout(expiry); };
   }
 };
-
-// Expose the store. This module executes after the classic UI boots, but the
-// classic UI waits for the 'olw-store-ready' event (also emitted right here).
-window.OLWStore = OLWStore;
-if (auth === null) {
-  // Not yet initialized; _uid gets filled on init/restore/login.
-}
-window.dispatchEvent(new Event('olw-store-ready'));
-</script>
-
-<!-- ============================================================
-     UI LOGIC (classic script). Runs immediately. It installs a
-     safe stub for window.OLWStore (so it always exists), then
-     awaits the real store from the module script.
-     ============================================================ -->
-<script>
-'use strict';
-
-/*
-  ============================================================
-  FIREBASE SECURITY RULES  (copy into Firebase Console)
-  ------------------------------------------------------------
-  --- Firestore Rules ---
-  rules_version = '2';
-  service cloud.firestore {
-    match /databases/{database}/documents {
-      match /users/{userId} {
-        allow read: if request.auth != null;
-        allow create, update: if request.auth != null;
-        allow delete: if false;
-      }
-      match /islands/{islandId} {
-        allow read: if request.auth != null;
-        allow create: if request.auth != null;
-        allow update: if request.auth != null &&
-          (request.auth.uid in resource.data.members || resource.data.members.size() < 2);
-        allow delete: if request.auth != null && request.auth.uid in resource.data.members;
-        match /memories/{memoryId} {
-          allow read, write: if request.auth != null;
-        }
-      }
-    }
-  }
-
-  --- Storage Rules ---
-  rules_version = '2';
-  service firebase.storage {
-    match /b/{bucket}/o {
-      match /islands/{islandId}/photos/{file} {
-        allow read, write: if request.auth != null;
-      }
-    }
-  }
-  ============================================================
-*/
 
 const $ = (s, r = document) => r.querySelector(s);
 let sc = null;
@@ -571,7 +422,7 @@ let sc = null;
 const uid = () => 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
 const now = () => Date.now();
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const normName = n => String(n || '').trim().toLowerCase();
+
 function makeCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let out = '';
@@ -627,7 +478,7 @@ const demoSeed = () => { const t = now(); return [
 ]; };
 
 const S = {
-  ready: false, firebaseOk: false,
+  synced: false,
   me: null,
   island: null,
   partner: null,
@@ -637,49 +488,6 @@ const S = {
   ui: { screen: 'loading', authTab: 'create', drawer: null, editing: null, syncOpen: false, pairing: null, settings: false, sheetOpen: false, busy: false, joinOpen: false },
   status: { kind: '', text: '' },
 };
-
-/* ---- Safe stub for window.OLWStore (so nothing ever reads undefined) ---- */
-(function installStoreStub() {
-  if (window.OLWStore && typeof window.OLWStore.init === 'function') return;
-  const noopAsync = async () => { throw Object.assign(new Error('store-not-ready'), { code: 'NOT_READY' }); };
-  window.OLWStore = {
-    __stub: true,
-    initError: null,
-    init: async () => false,
-    restoreSession: async () => null,
-    register: noopAsync,
-    login: noopAsync,
-    logout: async () => {},
-    updateProfile: async () => {},
-    createIsland: noopAsync,
-    joinIsland: noopAsync,
-    renameIsland: async () => {},
-    saveMemory: noopAsync,
-    deleteMemory: async () => {},
-    deleteIsland: async () => {},
-    unsubscribe: () => {},
-    subscribe: () => {}
-  };
-})();
-
-/* ---- Wait until the real store (from the module script) is available ---- */
-function getStore() {
-  return window.OLWStore && !window.OLWStore.__stub ? window.OLWStore : null;
-}
-function waitForStore(timeoutMs) {
-  return new Promise((resolve) => {
-    if (getStore()) return resolve(getStore());
-    let done = false;
-    const finish = () => { if (!done) { done = true; cleanup(); resolve(getStore()); } };
-    const onReady = () => finish();
-    function cleanup() {
-      window.removeEventListener('olw-store-ready', onReady);
-      clearTimeout(t);
-    }
-    window.addEventListener('olw-store-ready', onReady);
-    const t = setTimeout(finish, timeoutMs || 12000);
-  });
-}
 
 function placeFromBerlin() {
   let h = new Date().getHours();
@@ -700,9 +508,9 @@ const placeLabel = p => ({ dawn: 'Morgendämmerung', day: 'Tag', sunset: 'Abendr
 function avatarHTML(which, size, extraClass) {
   const p = which === 'partner' ? (S.partner || {}) : S.profile;
   const cls = 'avatar ' + (extraClass || '');
-  if (p && p.photo) return `<img src="${p.photo}" alt="" class="${cls}" style="width:${size}px;height:${size}px"/>`;
+  if (p && p.photo) return `<img src="${esc(p.photo)}" alt="" class="${cls}" style="width:${size}px;height:${size}px"/>`;
   const emoji = (p && p.avatar) || '🦊';
-  return `<span class="avatar-ico ${extraClass || ''}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.6)}px" aria-hidden="true">${emoji}</span>`;
+  return `<span class="avatar-ico ${extraClass || ''}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.6)}px" aria-hidden="true">${esc(emoji)}</span>`;
 }
 
 function setBanner(kind, text) {
@@ -714,6 +522,8 @@ function setBanner(kind, text) {
   el.style.color = kind === 'err' ? '#b91c1c' : '#3b2f2a';
   el.textContent = text;
   el.classList.add('show');
+  clearTimeout(setBanner.timer);
+  setBanner.timer = setTimeout(() => el.classList.remove('show'), kind === 'err' ? 10000 : 2800);
 }
 
 /* ============ RENDER ============ */
@@ -728,7 +538,7 @@ function render() {
   bindSheet();
 }
 function renderLoading() {
-  return `<div class="min-h-screen flex items-center justify-center px-4" style="min-height:100dvh">
+  return `<div class="welcome flex items-center justify-center px-4" style="min-height:100dvh">
     <div class="card rounded-3xl w-full max-w-md p-8 text-center fade-in">
       <div class="text-5xl mb-3">🌴</div>
       <h1 class="font-serif text-2xl text-ink mb-2">Unsere kleine Welt</h1>
@@ -738,12 +548,12 @@ function renderLoading() {
 }
 function renderAuth() {
   const tab = S.ui.authTab;
-  return `<div class="min-h-screen flex items-center justify-center px-4" style="min-height:100dvh;padding-top:calc(var(--sat) + 1rem);padding-bottom:calc(var(--sab) + 1rem)">
+  return `<div class="welcome flex items-center justify-center px-4" style="min-height:100dvh;padding-top:calc(var(--sat) + 1rem);padding-bottom:calc(var(--sab) + 1rem)">
     <div class="card rounded-3xl w-full max-w-md p-6 fade-in">
       <div class="text-center mb-5">
         <div class="text-5xl mb-2">🌴</div>
         <h1 class="font-serif text-2xl text-ink">Unsere kleine Welt</h1>
-        <p class="text-sm text-ink/60 mt-1">Eine private Insel nur für euch – voller gemeinsamer Erinnerungen.</p>
+        <p class="text-sm text-ink/60 mt-1">Eine kleine Insel für euch – voller gemeinsamer Erinnerungen.</p>
       </div>
       <div class="flex mb-5 border-b border-cream">
         <button data-tab="create" class="flex-1 py-2.5 text-sm min-tap ${tab === 'create' ? 'tab-active' : 'text-ink/50'}">Neu hier</button>
@@ -751,25 +561,25 @@ function renderAuth() {
       </div>
       ${tab === 'create' ? `
         <label class="block text-xs font-semibold text-ink/70 mb-1" for="c-name">Wie sollen wir dich nennen?</label>
-        <input id="c-name" class="w-full rounded-xl border border-cream px-3 py-3 mb-3 text-base" placeholder="Dein Name" maxlength="20" autocomplete="off" spellcheck="false"/>
+        <input id="c-name" class="w-full rounded-xl border border-cream px-3 py-3 mb-3 text-base" placeholder="Pingwin" autocorrect="off" autocapitalize="none" maxlength="20" autocomplete="off" spellcheck="false"/>
         <div class="mb-3">
           <div class="text-xs font-semibold text-ink/70 mb-1">Such dir ein Insel-Maskottchen aus</div>
-          <div id="avatar-picker" class="grid grid-cols-10 gap-1">
+          <div id="avatar-picker" class="grid grid-cols-5 gap-1">
             ${AVATARS.map(a => `<button type="button" data-avatar="${a}" class="btn text-lg rounded-lg py-1 min-tap ${S.profile.avatar === a ? 'bg-peach' : 'bg-white'}" aria-pressed="${S.profile.avatar === a}" aria-label="Avatar ${a}">${a}</button>`).join('')}
           </div>
         </div>
         <label class="block text-xs font-semibold text-ink/70 mb-1" for="c-pin">PIN <span class="font-normal text-ink/40">(4–6 Ziffern)</span></label>
-        <input id="c-pin" type="tel" inputmode="numeric" class="w-full rounded-xl border border-cream px-3 py-3 mb-4 text-base tracking-widest" placeholder="••••" maxlength="6" autocomplete="off"/>
-        <div id="c-err" class="text-xs text-red-500 mb-2 hidden"></div>
-        <button id="do-create" class="btn w-full bg-clay text-white rounded-xl py-3.5 font-semibold text-base min-tap" ${S.ui.busy ? 'disabled' : ''}>${S.ui.busy ? 'Einen Moment …' : 'Meine Insel eröffnen'}</button>
-        <p class="text-[11px] text-ink/40 text-center mt-3">Dein Konto wird sicher in der Cloud gespeichert.</p>
+        <input id="c-pin" type="password" inputmode="numeric" class="w-full rounded-xl border border-cream px-3 py-3 mb-4 text-base tracking-widest" placeholder="••••" maxlength="6" autocomplete="off"/>
+        <div id="c-err" role="alert" class="text-sm text-red-500 mb-2 hidden"></div>
+        <button id="do-create" class="btn w-full bg-clay text-white rounded-xl py-3.5 font-semibold text-base min-tap">Konto erstellen</button>
+        <p class="text-[11px] text-ink/40 text-center mt-3">Deine PIN wird im Klartext gespeichert. Bitte verwende eine eigene PIN nur für diese Insel.</p>
       ` : `
         <label class="block text-xs font-semibold text-ink/70 mb-1" for="s-name">Dein Name</label>
-        <input id="s-name" class="w-full rounded-xl border border-cream px-3 py-3 mb-3 text-base" placeholder="Dein Name" maxlength="20" autocomplete="off"/>
+        <input id="s-name" class="w-full rounded-xl border border-cream px-3 py-3 mb-3 text-base" placeholder="Pingwin" autocorrect="off" autocapitalize="none" maxlength="20" autocomplete="off"/>
         <label class="block text-xs font-semibold text-ink/70 mb-1" for="s-pin">PIN</label>
-        <input id="s-pin" type="tel" inputmode="numeric" class="w-full rounded-xl border border-cream px-3 py-3 mb-4 text-base tracking-widest" placeholder="••••" maxlength="6" autocomplete="off"/>
-        <div id="s-err" class="text-xs text-red-500 mb-2 hidden"></div>
-        <button id="do-signin" class="btn w-full bg-clay text-white rounded-xl py-3.5 font-semibold text-base min-tap" ${S.ui.busy ? 'disabled' : ''}>${S.ui.busy ? 'Einen Moment …' : 'Anmelden'}</button>
+        <input id="s-pin" type="password" inputmode="numeric" class="w-full rounded-xl border border-cream px-3 py-3 mb-4 text-base tracking-widest" placeholder="••••" maxlength="6" autocomplete="off"/>
+        <div id="s-err" role="alert" class="text-sm text-red-500 mb-2 hidden"></div>
+        <button id="do-signin" class="btn w-full bg-clay text-white rounded-xl py-3.5 font-semibold text-base min-tap">Anmelden</button>
         <button id="do-demo" class="btn w-full mt-2 bg-mint text-ink rounded-xl py-3.5 font-semibold text-base min-tap">Erst mal reinschauen</button>
         <p class="text-[11px] text-ink/40 text-center mt-3">Dein Konto bleibt bestehen – auch nach dem Abmelden.</p>
       `}
@@ -777,20 +587,21 @@ function renderAuth() {
   </div>`;
 }
 function renderChoice() {
-  return `<div class="min-h-screen flex items-center justify-center px-4" style="min-height:100dvh;padding-top:calc(var(--sat) + 1rem);padding-bottom:calc(var(--sab) + 1rem)">
+  return `<div class="welcome flex items-center justify-center px-4" style="min-height:100dvh;padding-top:calc(var(--sat) + 1rem);padding-bottom:calc(var(--sab) + 1rem)">
     <div class="card rounded-3xl w-full max-w-md p-6 fade-in">
       <div class="text-center mb-5">
         <div class="text-5xl mb-2">🏝</div>
         <h1 class="font-serif text-2xl text-ink">Willkommen${S.me ? ' ' + esc(S.me.displayName) : ''}!</h1>
         <p class="text-sm text-ink/60 mt-1">Was möchtest du jetzt tun?</p>
       </div>
-      <button id="choice-new" class="btn w-full bg-clay text-white rounded-2xl py-4 font-semibold text-base mb-3 min-tap" ${S.ui.busy ? 'disabled' : ''}>Neue Insel erstellen</button>
+      <div id="choice-err" role="alert" class="text-sm text-red-500 mb-2 hidden"></div>
+      <button id="choice-new" class="btn w-full bg-clay text-white rounded-2xl py-4 font-semibold text-base mb-3 min-tap">Neue Insel erstellen</button>
       <button id="choice-join" class="btn w-full bg-mint text-ink rounded-2xl py-4 font-semibold text-base mb-3 min-tap">Einer Insel beitreten</button>
       <div id="join-area" class="${S.ui.joinOpen ? '' : 'hidden'} mt-2">
         <label class="block text-xs font-semibold text-ink/70 mb-1" for="join-code">Partner-Code eingeben</label>
         <input id="join-code" class="w-full rounded-xl border border-cream px-3 py-3 font-mono text-base mb-2 uppercase" placeholder="z. B. KIRA92" maxlength="8" autocapitalize="characters" autocomplete="off"/>
-        <div id="join-err" class="text-xs text-red-500 mb-2 hidden"></div>
-        <button id="do-join" class="btn w-full bg-clay text-white rounded-xl py-3 font-semibold text-base min-tap" ${S.ui.busy ? 'disabled' : ''}>Insel beitreten</button>
+        <div id="join-err" role="alert" class="text-sm text-red-500 mb-2 hidden"></div>
+        <button id="do-join" class="btn w-full bg-clay text-white rounded-xl py-3 font-semibold text-base min-tap">Insel beitreten</button>
       </div>
       <button id="choice-logout" class="btn w-full bg-white border border-cream rounded-xl py-3 text-sm font-semibold mt-2 min-tap">Abmelden</button>
     </div>
@@ -809,7 +620,7 @@ function renderWorld() {
   const partnerTxt = S.partner ? esc(S.partner.displayName) : 'Solo-Insel';
   return `
   <div style="position:relative">
-    <div class="float-top" style="display:flex;align-items:flex-start;gap:8px;max-width:52rem;margin:0 auto">
+    <div class="float-top" style="display:flex;align-items:center;gap:8px;max-width:52rem;margin:0 auto">
       <div class="glass profile-chip" style="flex:0 1 auto;min-width:0">
         <div class="avatar-stack">
           ${avatarHTML('me', 36)}
@@ -845,13 +656,13 @@ function renderWorld() {
         <span class="text-xs text-ink/60">${mem.length} ${mem.length === 1 ? 'Erinnerung' : 'Erinnerungen'}</span>
         <div class="sheet-pill"></div>
       </div>
-      <div id="sheet-body" class="sheet-body" style="max-height:62vh">
-        <div class="flex items-center justify-between text-xs text-ink/50 mb-2 px-1">
-          <span>Drehen · tippe ein Gebäude</span>
+      <div id="sheet-body" class="sheet-body" >
+        <div class="flex items-center justify-between gap-3 text-xs text-ink/50 mb-2 px-1">
+          <span>Tippe auf ein Gebäude</span>
           <span>Zum Schließen nach unten ziehen</span>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-          ${mem.slice(0, 12).map(m => `<button data-open="${m.id}" class="btn card rounded-2xl p-3 text-left fade-in min-tap">
+          ${mem.map(m => `<button data-open="${esc(m.id)}" class="btn card rounded-2xl p-3 text-left fade-in min-tap">
             <div class="flex items-center gap-2 mb-1"><span class="text-lg">${esc(m.mood || (CATS[m.category] ? CATS[m.category].emoji : '') || '')}</span><span class="text-xs text-ink/50 truncate">${esc(CATS[m.category] ? CATS[m.category].short : 'Erinnerung')}</span></div>
             <div class="text-sm font-medium truncate">${esc(m.title)}</div>
             <div class="flex items-center gap-1 mt-1 text-[11px] text-ink/40">
@@ -889,8 +700,8 @@ function renderDrawer() {
           <div class="card rounded-xl p-3"><div class="text-xs text-ink/50">Notizen</div><div class="text-lg font-semibold">${S.world.memory.filter(x => x.note).length}</div></div>
         </div>
         <div class="flex gap-2">
-          <button data-edit="${m.id}" class="btn flex-1 bg-ink text-white rounded-xl py-3 text-sm font-semibold min-tap">Bearbeiten</button>
-          <button data-del="${m.id}" class="btn flex-1 bg-red-50 text-red-500 rounded-xl py-3 text-sm font-semibold min-tap">Löschen</button>
+          <button data-edit="${esc(m.id)}" class="btn flex-1 bg-ink text-white rounded-xl py-3 text-sm font-semibold min-tap">Bearbeiten</button>
+          <button data-del="${esc(m.id)}" class="btn flex-1 bg-red-50 text-red-500 rounded-xl py-3 text-sm font-semibold min-tap">Löschen</button>
         </div>
         <div class="text-[11px] text-ink/40 mt-3 text-center">Zuletzt geändert ${esc(ago(m.updatedAt))}</div>
       </div>
@@ -905,7 +716,7 @@ function renderEditModal() {
   return `<div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" style="pointer-events:auto">
     <div class="absolute inset-0 bg-ink/40" data-close-edit></div>
     <div class="relative bg-cream w-full max-w-md rounded-t-3xl sm:rounded-3xl fade-in modal-sheet modal-scroll">
-      <div class="sticky top-0 bg-cream/95 backdrop-blur px-5 py-3 flex items-center justify-between border-b border-cream" style="padding-top:calc(var(--sat) + 0.5rem)">
+      <div class="sticky top-0 bg-cream/95 backdrop-blur px-5 py-3 flex items-center justify-between border-b border-cream" >
         <h2 class="font-serif text-lg">${e.id ? 'Erinnerung bearbeiten' : 'Eine neue Erinnerung'}</h2>
         <button data-close-edit class="btn w-11 h-11 rounded-full bg-white min-tap" aria-label="Schließen">✕</button>
       </div>
@@ -939,7 +750,7 @@ function renderEditModal() {
           <input id="e-photo" type="file" accept="image/*" class="w-full text-sm"/>
           <div id="e-photo-prev" class="mt-2">${m.photo ? `<img src="${esc(m.photo)}" alt="" class="rounded-xl max-h-40 object-cover"/>` : ''}</div>
         </div>
-        <button id="e-save" class="btn w-full bg-clay text-white rounded-xl py-3.5 font-semibold min-tap" ${S.ui.busy ? 'disabled' : ''}>${S.ui.busy ? 'Speichern …' : (e.id ? 'Änderungen speichern' : 'Auf der Insel aufstellen')}</button>
+        <button id="e-save" class="btn w-full bg-clay text-white rounded-xl py-3.5 font-semibold min-tap">${e.id ? 'Änderungen speichern' : 'Auf der Insel aufstellen'}</button>
       </div>
     </div>
   </div>`;
@@ -949,7 +760,7 @@ function renderSyncModal() {
   return `<div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" style="pointer-events:auto">
     <div class="absolute inset-0 bg-ink/40" data-close-sync></div>
     <div class="relative bg-cream w-full max-w-md rounded-t-3xl sm:rounded-3xl fade-in modal-sheet modal-scroll">
-      <div class="sticky top-0 bg-cream/95 backdrop-blur px-5 py-3 flex items-center justify-between border-b border-cream" style="padding-top:calc(var(--sat) + 0.5rem)">
+      <div class="sticky top-0 bg-cream/95 backdrop-blur px-5 py-3 flex items-center justify-between border-b border-cream" >
         <h2 class="font-serif text-lg">Insel-Code</h2>
         <button data-close-sync class="btn w-11 h-11 rounded-full bg-white min-tap" aria-label="Schließen">✕</button>
       </div>
@@ -979,24 +790,25 @@ function renderSettingsModal() {
   return `<div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" style="pointer-events:auto">
     <div class="absolute inset-0 bg-ink/40" data-close-settings></div>
     <div class="relative bg-cream w-full max-w-md rounded-t-3xl sm:rounded-3xl fade-in modal-sheet modal-scroll">
-      <div class="sticky top-0 bg-cream/95 backdrop-blur px-5 py-3 flex items-center justify-between border-b border-cream" style="padding-top:calc(var(--sat) + 0.5rem)">
+      <div class="sticky top-0 bg-cream/95 backdrop-blur px-5 py-3 flex items-center justify-between border-b border-cream" >
         <h2 class="font-serif text-lg">Einstellungen</h2>
         <button data-close-settings class="btn w-11 h-11 rounded-full bg-white min-tap" aria-label="Schließen">✕</button>
       </div>
       <div class="p-5 space-y-4" style="padding-bottom:calc(var(--sab) + 2rem)">
+        ${S.island ? `<button id="force-save" type="button" class="btn w-full bg-clay text-white rounded-xl py-3 font-semibold min-tap">Insel speichern</button>` : ''}
         <div class="card rounded-2xl p-4 space-y-2">
           <div class="text-sm font-semibold">Dein Profil</div>
           <div class="flex items-center gap-3">
-            <div>${avatarHTML('me', 52)}</div>
+            <div id="profile-preview">${avatarHTML('me', 52)}</div>
             <div class="flex-1">
               <label class="btn inline-block bg-white border border-cream rounded-xl px-3 py-2.5 text-xs font-semibold cursor-pointer min-tap">Foto hochladen
                 <input id="profile-photo" type="file" accept="image/*" class="hidden"/>
               </label>
-              ${S.profile.photo ? '<button id="profile-clear" class="btn text-xs px-3 py-2.5 rounded-lg bg-red-50 text-red-500 ml-1 min-tap">Entfernen</button>' : ''}
+              <button id="profile-clear" class="btn text-xs px-3 py-2.5 rounded-lg bg-red-50 text-red-500 min-tap ${S.profile.photo ? '' : 'hidden'}">Entfernen</button>
             </div>
           </div>
           <div class="text-[11px] text-ink/50">Oder wähle ein Insel-Maskottchen</div>
-          <div id="avatar-picker" class="grid grid-cols-10 gap-1">
+          <div id="avatar-picker" class="grid grid-cols-5 gap-1">
             ${AVATARS.map(a => `<button type="button" data-avatar="${a}" class="btn text-lg rounded-lg py-1 min-tap ${S.profile.avatar === a && !S.profile.photo ? 'bg-peach' : 'bg-white'}" aria-pressed="${S.profile.avatar === a && !S.profile.photo}" aria-label="Avatar ${a}">${a}</button>`).join('')}
           </div>
         </div>
@@ -1010,7 +822,7 @@ function renderSettingsModal() {
           <button id="delete-island" class="btn w-full bg-red-500 text-white rounded-xl py-3 text-sm font-semibold mt-2 min-tap">Insel löschen</button>
           <button id="logout-btn" class="btn w-full bg-white border border-cream rounded-xl py-3 text-sm font-semibold mt-2 min-tap">Abmelden</button>
         </div>
-        <div class="text-center text-[11px] text-ink/40 pt-1">Unsere kleine Welt · sicher in der Cloud · mit ♥ gemacht</div>
+        <div class="text-center text-[11px] text-ink/40 pt-1">Unsere kleine Welt · mit ♥ gemacht</div>
       </div>
     </div>
   </div>`;
@@ -1032,7 +844,8 @@ function compressImage(file, maxSize, cb) {
         let out = null;
         try { out = canvas.toDataURL('image/webp', 0.8); } catch (e) {}
         if (!out || out.indexOf('data:image/webp') !== 0) out = canvas.toDataURL('image/jpeg', 0.82);
-        cb(out);
+        if (out.length > 700000) out = canvas.toDataURL('image/jpeg', 0.58);
+        cb(out.length <= 800000 ? out : null);
       } catch (e) { cb(null); }
     };
     img.onerror = () => cb(null);
@@ -1058,6 +871,7 @@ function bindAvatarPicker() {
 function bindSheet() {
   const sheet = $('#sheet'), handle = $('#sheet-handle'), backdrop = $('#sheet-backdrop');
   if (!sheet || !handle) return;
+  handle.setAttribute('aria-expanded', String(S.ui.sheetOpen));
   if (S.ui.sheetOpen) { sheet.classList.add('open'); if (backdrop) backdrop.classList.add('show'); }
   else { sheet.classList.remove('open'); if (backdrop) backdrop.classList.remove('show'); }
   handle.onclick = () => { S.ui.sheetOpen = !S.ui.sheetOpen; render(); };
@@ -1080,231 +894,218 @@ function showFieldError(id, msg) {
 }
 
 /* ============ ACTIONS ============ */
+function refreshWorld() {
+  if (S.ui.screen !== 'world') return;
+  if (!S.ui.busy && !S.ui.editing && !S.ui.settings && !S.ui.syncOpen && !S.ui.drawer) {
+    const scroll = $('#sheet-body')?.scrollTop || 0;
+    render();
+    $('#sheet-body').scrollTop = scroll;
+  } else {
+    const field = $('#s-island');
+    if (field && field.value === field.defaultValue) field.value = field.defaultValue = S.world.name;
+  }
+}
+function setPartner(p) {
+  S.partner = p;
+  S.partnerOnline = !!p;
+  sc?.setPartner(p);
+  refreshWorld();
+}
+function leaveIsland() {
+  store.unsubscribe();
+  S.island = S.partner = null;
+  S.synced = S.partnerOnline = false;
+  S.world = {name:'Unsere kleine Welt', memory:[]};
+  Object.assign(S.ui, {drawer:null, editing:null, settings:false, syncOpen:false, sheetOpen:false, joinOpen:false, screen:'choice'});
+  sc?.setPartner(null);
+  rebuildBuildings();
+  render();
+}
+function enterWorld({me, island}) {
+  S.me = me;
+  S.profile = profile(me.avatar);
+  S.island = island;
+  S.world = {name:island?.name || 'Unsere kleine Welt', memory:[]};
+  S.synced = false;
+  S.ui.screen = island ? 'world' : 'choice';
+  render();
+  if (island) {
+    startScene();
+    store.subscribe(island.id);
+  }
+  try { localStorage.setItem(SESSION, me.id); }
+  catch { setBanner('err', 'Deine Anmeldung konnte auf diesem Gerät nicht gespeichert werden.'); }
+}
+
+// Mutate the existing controls so that failed writes never erase a draft.
+async function perform(selector, label, failure, work, field) {
+  if (S.ui.busy) return;
+  const btn = $(selector);
+  if (!btn || btn.disabled) return;
+  const previous = btn.textContent;
+  const controls = [...document.querySelectorAll('#app :is(button,input,textarea):enabled')];
+  S.ui.busy = true;
+  setBanner('', '');
+  if (field) showFieldError(field, '');
+  btn.textContent = label;
+  controls.forEach(el => el.disabled = true);
+  try {
+    await work();
+  } catch (err) {
+    const text = message(err, failure);
+    if (field && $(field)) showFieldError(field, text);
+    else setBanner('err', text);
+  } finally {
+    S.ui.busy = false;
+    btn.textContent = previous;
+    controls.forEach(el => el.disabled = false);
+    if (S.ui.screen === 'world' && !document.querySelector('[role=dialog]')) refreshWorld();
+  }
+}
+
+function updateAvatar(avatar) {
+  S.profile = profile(avatar);
+  for (const b of document.querySelectorAll('[data-avatar]')) {
+    const selected = b.dataset.avatar === avatar;
+    b.setAttribute('aria-pressed', String(selected));
+    b.classList.toggle('bg-peach', selected);
+    b.classList.toggle('bg-white', !selected);
+  }
+  const preview = $('#profile-preview');
+  if (preview) preview.innerHTML = avatarHTML('me', 52);
+  $('#profile-clear')?.classList.toggle('hidden', !S.profile.photo);
+}
+
 const Actions = {
   async init() {
-    if (S.ready) return;
-    S.ready = true;
-    S.ui.screen = 'loading';
-    S.status = { kind: '', text: 'Insel wird vorbereitet …' };
     render();
-
-    // Always wait for the real store, even if the stub is present.
-    const store = await waitForStore(15000);
-    if (!store) {
-      S.ui.screen = 'auth';
-      setBanner('err', 'Cloud nicht erreichbar – bitte Internet prüfen.');
-      render();
-      return;
+    try {
+      const id = localStorage.getItem(SESSION);
+      if (id) { enterWorld(await store.login(id)); return; }
+    } catch (err) {
+      setBanner('err', message(err, 'Automatische Anmeldung fehlgeschlagen'));
+      S.ui.authTab = 'signin';
     }
-    setBanner('', '');
-
-    let ok = false;
-    try { ok = await store.init(); }
-    catch (e) { console.warn('store.init threw', e); ok = false; }
-    S.firebaseOk = !!ok;
-    if (!ok) {
-      S.ui.screen = 'auth';
-      setBanner('err', 'Cloud-Verbindung fehlgeschlagen – bitte Internet prüfen.');
-      render();
-      return;
-    }
-    let session = null;
-    try { session = await store.restoreSession(); }
-    catch (e) { console.warn('restoreSession threw', e); session = null; }
-    if (session) { await Actions.enterWorld(session); }
-    else { S.ui.screen = 'auth'; render(); }
+    S.ui.screen = 'auth';
+    render();
   },
-
-  subscribeIsland(store, islandId) {
-    store.subscribe(islandId, {
-      onMemories: (mem) => { S.world.memory = mem; if (S.ui.screen === 'world') { rebuildBuildings(); render(); } },
-      onIsland: (isl) => { if (isl) { S.island = isl; S.world.name = isl.name || S.world.name; if (S.ui.screen === 'world') render(); } },
-      onPartner: (p) => {
-        S.partner = p;
-        S.partnerOnline = !!p;
-        if (sc && sc.setPartner) sc.setPartner(p);
-        if (S.ui.screen === 'world') render();
-      },
+  setAuthTab(t) { S.ui.authTab = t; render(); },
+  pickAvatar(avatar) {
+    if (S.ui.busy) return;
+    if (!S.me) { updateAvatar(avatar); return; }
+    Actions.updateProfile(avatar);
+  },
+  async updateProfile(avatar) {
+    const previous = S.me.avatar;
+    updateAvatar(avatar);
+    const ref = userRef(S.me.id);
+    S.ui.busy = true;
+    try {
+      await timed(check => transact(check, async tx => {
+        await tx.get(ref);
+        tx.update(ref, {avatar});
+      }));
+      S.me.avatar = avatar;
+    } catch (err) {
+      updateAvatar(previous);
+      setBanner('err', message(err, 'Profil konnte nicht gespeichert werden'));
+    } finally { S.ui.busy = false; refreshWorld(); }
+  },
+  createAccount() {
+    const name = $('#c-name').value.trim(), pin = $('#c-pin').value.trim();
+    if (!name) return showFieldError('#c-err', 'Bitte gib deinen Namen ein.');
+    if (!/^\d{4,6}$/.test(pin)) return showFieldError('#c-err', 'Die PIN braucht 4 bis 6 Ziffern.');
+    return perform('#do-create','Einen Moment …','Registrierung fehlgeschlagen', async () => {
+      enterWorld(await store.register(name, pin, S.profile.photo || S.profile.avatar));
+    }, '#c-err');
+  },
+  signIn() {
+    const name = $('#s-name').value.trim(), pin = $('#s-pin').value.trim();
+    if (!name) return showFieldError('#s-err', 'Bitte gib deinen Namen ein.');
+    if (!pin) return showFieldError('#s-err', 'Bitte gib deine PIN ein.');
+    return perform('#do-signin','Einen Moment …','Anmeldung fehlgeschlagen', async () => {
+      enterWorld(await store.login(name, pin));
+    }, '#s-err');
+  },
+  demo() {
+    S.me = S.island = null;
+    S.world = {name:'Unsere kleine Welt', memory:demoSeed()};
+    S.ui.screen = 'world';
+    render();
+    startScene();
+  },
+  chooseNewIsland() {
+    return perform('#choice-new','Insel wird erstellt …','Insel konnte nicht erstellt werden', async () => {
+      enterWorld({me:S.me, island:await store.connect()});
+    }, '#choice-err');
+  },
+  chooseJoinIsland() { S.ui.joinOpen = true; render(); $('#join-code').focus(); },
+  doJoinIsland() {
+    const code = $('#join-code').value.trim().toUpperCase().replace(/\s+/g,'');
+    if (!/^[A-Z0-9]{6}$/.test(code)) return showFieldError('#join-err','Bitte gib einen sechsstelligen Code ein.');
+    return perform('#do-join','Verbinde …','Beitritt fehlgeschlagen', async () => {
+      enterWorld({me:S.me, island:await store.connect(code)});
+    }, '#join-err');
+  },
+  logout() {
+    try { localStorage.removeItem(SESSION); }
+    catch { setBanner('err', 'Die Anmeldung konnte auf diesem Gerät nicht entfernt werden.'); }
+    leaveIsland();
+    S.me = null;
+    S.profile = profile('🦊');
+    S.ui.screen = 'auth';
+    S.ui.authTab = 'signin';
+    render();
+  },
+  addMemory(cat) { S.ui.editing = {id:null, category:cat || 'coffee'}; render(); },
+  editMemory(id) {
+    const m = S.world.memory.find(x => x.id === id);
+    if (!m) return;
+    S.ui.editing = {id, category:m.category, version:m.version};
+    S.ui.drawer = null;
+    render();
+  },
+  deleteMemory(id) {
+    const m = S.world.memory.find(x => x.id === id);
+    if (!m) return;
+    return perform('[data-del]', 'Löscht …', 'Erinnerung konnte nicht gelöscht werden', async () => {
+      if (S.island) await store.changeMemory(m,true);
+      S.world.memory = S.world.memory.filter(x => x.id !== id);
+      S.ui.drawer = null;
+      render();
+      rebuildBuildings();
     });
   },
-
-  async enterWorld(sess) {
-    const store = getStore();
-    S.me = sess.me || null;
-    S.profile.avatar = (sess.me && sess.me.avatarEmoji) || '🦊';
-    S.profile.photo = (sess.me && sess.me.avatarUrl) || null;
-    if (sess.island) {
-      S.island = sess.island;
-      S.world.name = sess.island.name || 'Unsere kleine Welt';
-      S.ui.screen = 'world';
-      render();
-      startScene();
-      if (store) Actions.subscribeIsland(store, sess.island.id);
-    } else {
-      S.ui.screen = 'choice'; render();
-    }
-  },
-
-  setAuthTab(t) { S.ui.authTab = t; render(); },
-  setBusy(b) { S.ui.busy = b; },
-  pickAvatar(a) {
-    S.profile.avatar = a; S.profile.photo = null;
-    render();
-    const store = getStore();
-    if (S.me && store) store.updateProfile({ avatarEmoji: a, avatarUrl: null }).catch(() => {});
-  },
-  async createAccount() {
-    if (S.ui.busy) return;
-    const name = ($('#c-name') && $('#c-name').value || '').trim();
-    const pin = ($('#c-pin') && $('#c-pin').value || '').trim();
-    showFieldError('#c-err', '');
-    if (!name) { showFieldError('#c-err', 'Verrat uns doch kurz, wie du heißen möchtest.'); return; }
-    if (!/^\d{4,6}$/.test(pin)) { showFieldError('#c-err', 'Die PIN braucht 4 bis 6 Ziffern.'); return; }
-    const store = getStore();
-    if (!store) { showFieldError('#c-err', 'Cloud nicht erreichbar.'); return; }
-    S.ui.busy = true; render();
-    try {
-      const res = await store.register(name, pin, { avatarEmoji: S.profile.avatar, avatarUrl: S.profile.photo });
-      S.ui.busy = false;
-      await Actions.enterWorld(res);
-    } catch (err) {
-      S.ui.busy = false; render();
-      const code = err && err.code ? err.code : '';
-      let msg = 'Das hat leider nicht geklappt. Bitte nochmal versuchen.';
-      if (code === 'NAME_TAKEN' || (err && /exists|already|email-already/i.test(String(err.message || '')))) msg = 'Dieser Name ist bereits vergeben.';
-      showFieldError('#c-err', msg);
-    }
-  },
-  async signIn() {
-    if (S.ui.busy) return;
-    const name = ($('#s-name') && $('#s-name').value || '').trim();
-    const pin = ($('#s-pin') && $('#s-pin').value || '').trim();
-    showFieldError('#s-err', '');
-    if (!name) { showFieldError('#s-err', 'Bitte gib deinen Namen ein.'); return; }
-    if (!pin) { showFieldError('#s-err', 'Bitte gib deine PIN ein.'); return; }
-    const store = getStore();
-    if (!store) { showFieldError('#s-err', 'Cloud nicht erreichbar.'); return; }
-    S.ui.busy = true; render();
-    try {
-      const res = await store.login(name, pin);
-      S.ui.busy = false;
-      await Actions.enterWorld(res);
-    } catch (err) {
-      S.ui.busy = false; render();
-      const code = err && err.code ? err.code : '';
-      let msg = 'Das hat leider nicht gepasst. Versuch es nochmal.';
-      if (code === 'NOT_FOUND') msg = 'Name nicht gefunden.';
-      else if (code === 'WRONG_PIN') msg = 'PIN ist falsch.';
-      showFieldError('#s-err', msg);
-    }
-  },
-  async demo() {
-    S.me = null; S.island = null;
-    S.world = { name: 'Unsere kleine Welt', memory: demoSeed() };
-    S.ui.screen = 'world'; S.ui.sheetOpen = false; render(); startScene();
-  },
-  async chooseNewIsland() {
-    if (S.ui.busy) return;
-    const store = getStore();
-    if (!store) { setBanner('err', 'Cloud nicht erreichbar.'); return; }
-    S.ui.busy = true; render();
-    try {
-      const isl = await store.createIsland(S.world.name || 'Unsere kleine Welt');
-      S.island = isl; S.ui.busy = false; S.ui.screen = 'world'; render(); startScene();
-      Actions.subscribeIsland(store, isl.id);
-    } catch (err) {
-      S.ui.busy = false; render();
-      setBanner('err', 'Insel konnte nicht erstellt werden. Bitte erneut versuchen.');
-    }
-  },
-  chooseJoinIsland() { S.ui.joinOpen = true; render(); const el = $('#join-code'); if (el) el.focus(); },
-  async doJoinIsland() {
-    if (S.ui.busy) return;
-    const inp = $('#join-code');
-    const raw = (inp && inp.value || '').trim().toUpperCase().replace(/\s+/g, '');
-    showFieldError('#join-err', '');
-    if (!/^[A-Z0-9]{6}$/.test(raw)) { showFieldError('#join-err', 'Bitte gib einen 6-stelligen Code ein.'); return; }
-    const store = getStore();
-    if (!store) { showFieldError('#join-err', 'Cloud nicht erreichbar.'); return; }
-    S.ui.busy = true; render();
-    try {
-      const isl = await store.joinIsland(raw);
-      S.island = isl; S.ui.busy = false; S.ui.screen = 'world'; S.ui.sheetOpen = false; render(); startScene();
-      Actions.subscribeIsland(store, isl.id);
-    } catch (err) {
-      S.ui.busy = false; render();
-      const code = err && err.code ? err.code : '';
-      let msg = 'Dem Beitreten hat nicht geklappt. Bitte nochmal versuchen.';
-      if (code === 'NOT_FOUND') msg = 'Dieser Insel-Code wurde nicht gefunden.';
-      else if (code === 'FULL') msg = 'Diese Insel ist schon voll (max. 2 Personen).';
-      showFieldError('#join-err', msg);
-    }
-  },
-  async logout() {
-    const store = getStore();
-    try { if (store) await store.logout(); } catch (e) {}
-    if (store && store.unsubscribe) store.unsubscribe();
-    S.me = null; S.island = null; S.partner = null; S.partnerOnline = false;
-    S.world = { name: 'Unsere kleine Welt', memory: [] };
-    S.ui.screen = 'auth'; S.ui.authTab = 'signin'; S.ui.settings = false; S.ui.sheetOpen = false;
-    S.profile = { avatar: '🦊', photo: null };
-    if (sc && sc.setPartner) sc.setPartner(null);
-    render();
-  },
-  addMemory(cat) { S.ui.editing = { id: null, category: cat || 'coffee' }; render(); },
-  editMemory(id) { S.ui.editing = { id }; S.ui.drawer = null; render(); },
-  async deleteMemory(id) {
-    const m = S.world.memory.find(x => x.id === id); if (!m) return;
-    S.ui.drawer = null;
-    const store = getStore();
-    try {
-      if (S.island && store) await store.deleteMemory(S.island.id, id);
-      else S.world.memory = S.world.memory.filter(x => x.id !== id);
-    } catch (e) { S.world.memory = S.world.memory.filter(x => x.id !== id); }
-    render(); rebuildBuildings();
-  },
-  openMemory(id) { if (S.ui.editing) return; S.ui.drawer = id; render(); },
+  openMemory(id) { if (S.ui.editing || S.ui.screen !== 'world') return; S.ui.drawer = id; render(); },
   closeDrawer() { S.ui.drawer = null; render(); },
   closeEdit() { S.ui.editing = null; render(); },
-  setCat(k) { if (S.ui.editing) { S.ui.editing.category = k; render(); } },
-  async saveEdit() {
-    if (S.ui.busy) return;
-    const e = S.ui.editing; if (!e) return;
-    const title = ($('#e-title') && $('#e-title').value || '').trim();
-    if (!title) { if ($('#e-title')) $('#e-title').focus(); return; }
-    const date = ($('#e-date') && $('#e-date').value) || '';
-    const mood = ($('#e-mood') && $('#e-mood').value || '').trim() || (CATS[e.category] ? CATS[e.category].emoji : '');
-    const note = ($('#e-note') && $('#e-note').value || '').trim();
-    const prevImg = $('#e-photo-prev') && $('#e-photo-prev').querySelector('img');
-    let photo = prevImg && prevImg.src && prevImg.src.indexOf('data:') === 0 ? prevImg.src : null;
-    const old = e.id ? S.world.memory.find(x => x.id === e.id) : null;
-    if (!photo && old) photo = old.photo || null;
-    const id = e.id || ('mem_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
-    const obj = {
-      id, title, category: e.category || 'coffee',
-      date: date || new Date().toISOString().slice(0, 10),
-      mood, note, photo,
-      author: old && old.author ? old.author : 'me',
-      updatedAt: now()
-    };
-    const store = getStore();
-    S.ui.busy = true; render();
-    try {
-      if (S.island && store) {
-        await store.saveMemory(S.island.id, obj, S.me ? S.me.displayName : 'Du');
-      } else {
-        if (e.id) {
-          const idx = S.world.memory.findIndex(x => x.id === e.id);
-          if (idx >= 0) S.world.memory[idx] = Object.assign({}, S.world.memory[idx], obj);
-          else S.world.memory.push(obj);
-        } else S.world.memory.push(obj);
-      }
-      S.ui.busy = false; S.ui.editing = null; render(); rebuildBuildings();
-      if (!e.id) { setTimeout(() => popInBuilding(id), 80); if (sc && sc.burstHearts) sc.burstHearts(); }
-    } catch (err) {
-      S.ui.busy = false; render();
-      setBanner('err', 'Speichern fehlgeschlagen – bitte nochmal versuchen.');
+  setCat(k) {
+    S.ui.editing.category = k;
+    for (const b of document.querySelectorAll('[data-cat]')) {
+      const active = b.dataset.cat === k;
+      for (const c of ['bg-ink','text-white','border-ink']) b.classList.toggle(c,active);
+      for (const c of ['bg-white','text-ink','border-cream']) b.classList.toggle(c,!active);
     }
+  },
+  saveEdit() {
+    const e = S.ui.editing;
+    const title = $('#e-title').value.trim();
+    if (!title) return $('#e-title').focus();
+    const old = S.world.memory.find(m => m.id === e.id);
+    const m = {...old, id:e.id || uid(), title, category:e.category, version:e.version,
+      date:$('#e-date').value || new Date().toISOString().slice(0,10),
+      mood:$('#e-mood').value.trim() || CATS[e.category].emoji, note:$('#e-note').value.trim(),
+      photo:$('#e-photo-prev img')?.src || old?.photo || null, author:old?.author || 'me', updatedAt:now()};
+    return perform('#e-save','Speichert …','Erinnerung konnte nicht gespeichert werden', async () => {
+      if (S.island) await store.changeMemory(m);
+      else {
+        S.world.memory = [...S.world.memory.filter(x => x.id !== m.id), m];
+        rebuildBuildings();
+      }
+      S.ui.editing = null;
+      render();
+      if (!e.id) { setTimeout(() => popInBuilding(m.id),80); sc?.burstHearts(); }
+    });
   },
   openSync() { S.ui.syncOpen = true; render(); },
   closeSync() { S.ui.syncOpen = false; render(); },
@@ -1322,40 +1123,27 @@ const Actions = {
     if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done).catch(() => { fallbackCopy(text); done(); }); }
     else { fallbackCopy(text); done(); }
   },
-  async saveIsland() {
-    const v = ($('#s-island') && $('#s-island').value || '').trim() || 'Unsere kleine Welt';
-    S.world.name = v;
-    const store = getStore();
-    if (S.island && store) { try { await store.renameIsland(S.island.id, v); } catch (e) {} }
-    render();
+  saveIsland(full = false) {
+    const name = $('#s-island').value.trim() || 'Unsere kleine Welt';
+    return perform(full ? '#force-save' : '#save-island', 'Speichert …', 'Speichern nicht bestätigt', async () => {
+      if (S.island) await store.saveIsland(name, full);
+      S.world.name = name;
+      $('#s-island').value = $('#s-island').defaultValue = name;
+      $('.chip-title .nm').textContent = name;
+      setBanner('ok', full ? 'Insel erfolgreich gespeichert!' : 'Insel umbenannt!');
+    });
   },
-  async deleteIsland() {
-    const btn = $('#delete-island');
-    if (btn && btn.dataset.armed !== '1') {
-      btn.dataset.armed = '1';
-      btn.textContent = 'Wirklich dauerhaft löschen? Nochmal tippen.';
-      return;
-    }
-    const store = getStore();
-    if (store && store.unsubscribe) store.unsubscribe();
-    if (S.island && store) {
-      try { await store.deleteIsland(S.island.id); } catch (e) { setBanner('err', 'Insel konnte nicht gelöscht werden.'); }
-    }
-    S.island = null; S.partner = null; S.partnerOnline = false;
-    S.world = { name: 'Unsere kleine Welt', memory: [] };
-    S.ui.drawer = null; S.ui.editing = null; S.ui.settings = false; S.ui.sheetOpen = false;
-    S.ui.screen = 'choice';
-    render();
-    if (sc && sc.rebuildBuildings) sc.rebuildBuildings([]);
-    if (sc && sc.setPartner) sc.setPartner(null);
+  deleteIsland() {
+    if (!confirm('Möchtest du die Insel mit allen Erinnerungen dauerhaft löschen? Das lässt sich nicht rückgängig machen.')) return;
+    return perform('#delete-island','Löscht …','Insel konnte nicht gelöscht werden', async () => {
+      if (!S.island) return Actions.logout();
+      await store.deleteIsland();
+      if (S.island) leaveIsland();
+      setBanner('ok','Die Insel wurde gelöscht.');
+    });
   },
-  wave() { if (sc && sc.burstHearts) sc.burstHearts(); },
-  async setProfilePhoto(data) {
-    S.profile.photo = data;
-    render();
-    const store = getStore();
-    if (S.me && store) { try { await store.updateProfile({ avatarUrl: data, avatarEmoji: S.profile.avatar }); } catch (e) {} }
-  },
+  wave() { sc?.burstHearts(); },
+  setProfilePhoto(data) { Actions.pickAvatar(data || S.profile.avatar); }
 };
 
 /* ============ scene boot ============ */
@@ -1382,6 +1170,7 @@ setInterval(() => {
 
 /* ============ EVENT WIRING ============ */
 document.addEventListener('click', (e) => {
+  if (S.ui.busy) return;
   const t = e.target; if (!(t instanceof Element)) return;
   const tab = t.closest('[data-tab]'); if (tab) { Actions.setAuthTab(tab.dataset.tab); return; }
   if (t.closest('#do-create')) { Actions.createAccount(); return; }
@@ -1404,6 +1193,7 @@ document.addEventListener('click', (e) => {
   if (t.closest('#btn-settings')) { Actions.openSettings(); return; }
   if (t.closest('#btn-wave')) { Actions.wave(); return; }
   if (t.closest('#e-save')) { Actions.saveEdit(); return; }
+  if (t.closest('#force-save')) { Actions.saveIsland(true); return; }
   if (t.closest('#save-island')) { Actions.saveIsland(); return; }
   if (t.closest('#delete-island')) { Actions.deleteIsland(); return; }
   if (t.closest('#logout-btn')) { Actions.logout(); return; }
@@ -1413,6 +1203,7 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
+  if (S.ui.busy) return;
   if (e.key === 'Enter') {
     const t = e.target;
     if (t && t.id === 'c-name') { if ($('#c-pin')) $('#c-pin').focus(); return; }
@@ -1432,27 +1223,30 @@ document.addEventListener('keydown', (e) => {
 });
 
 document.addEventListener('change', (e) => {
+  if (S.ui.busy) return;
   const target = e.target; if (!(target instanceof Element)) return;
   if (target.id === 'e-photo') {
     const file = target.files && target.files[0];
     const prev = $('#e-photo-prev'); if (!prev) return;
     if (!file) { prev.innerHTML = ''; return; }
     if (file.size > 8 * 1024 * 1024) { prev.innerHTML = '<div class="text-xs text-red-500">Das Bild ist leider zu groß (max. 8 MB).</div>'; target.value = ''; return; }
-    compressImage(file, 900, (data) => {
+    const save = $('#e-save');
+    save.disabled = true;
+    compressImage(file, 800, (data) => {
+      save.disabled = false;
       prev.innerHTML = data ? '<img src="' + data + '" alt="" class="rounded-xl max-h-40 object-cover"/>' : '<div class="text-xs text-red-500">Das Bild konnte nicht geladen werden.</div>';
     });
     return;
   }
   if (target.id === 'profile-photo') {
     const file = target.files && target.files[0]; if (!file) return;
-    compressImage(file, 200, (data) => { if (data) Actions.setProfilePhoto(data); });
+    compressImage(file, 200, (data) => { if (!target.isConnected) return; if (data) Actions.setProfilePhoto(data); else setBanner('err', 'Das Foto konnte nicht geladen werden.'); });
     return;
   }
 });
 
-function boot() { try { render(); Actions.init(); } catch (err) { console.error('Startfehler', err); } }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-else boot();
+function boot() { Actions.init(); }
+document.addEventListener('DOMContentLoaded', boot, {once:true});
 </script>
 
 <!-- ============================================================
