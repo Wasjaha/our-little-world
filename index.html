@@ -126,11 +126,77 @@
     #app .card.p-6{padding:16px}
     #sheet-handle .sheet-pill{width:26px}
   }
+  body:has(#gift[open]){overflow:hidden}
+  #gift{position:fixed;inset:0;margin:auto;padding:0;width:min(460px,100vw - 32px - var(--sal) - var(--sar));max-width:none;max-height:calc(100dvh - 2 * max(var(--sat),var(--sab)) - 24px);overflow:auto;overscroll-behavior:contain;border:0;border-radius:26px;background:#fff9eb;color:#17463c;text-align:center;box-shadow:0 24px 80px #061d1cbc}
+  #gift::backdrop{background:rgba(4,27,31,.65);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  #gift[open]{animation:unwrap .52s cubic-bezier(.22,1.3,.46,1) both}
+  @keyframes unwrap{from{transform:translateY(25px) rotate(-3deg) scale(.83);opacity:0}to{transform:none;opacity:1}}
+  #gift .winter{display:block;width:100%;height:auto;background:#103e39}
+  #gift .flakes{animation:snowfall 7s linear infinite}
+  @keyframes snowfall{to{transform:translateY(56px)}}
+  #gift .gift-x{position:absolute;top:7px;right:7px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#09282488;color:#fff9e2;font-size:19px}
+  #gift .gift-note{padding:10px clamp(14px,4vw,22px) 12px}
+  #gift .greeting{font:700 11px/1.5 system-ui;letter-spacing:.15em;text-transform:uppercase;color:#986a30}
+  #gift h2{margin:5px 0 17px;color:#9d2338;font:700 clamp(24px,8.4vw,40px)/1.16 Georgia,serif;letter-spacing:-.035em}
+  #gift iframe{display:block;width:100%;aspect-ratio:16/9;height:auto;border:0;border-radius:14px;background:#123d37;box-shadow:0 0 0 3px #fffdf6,0 0 0 4px #d5ad69}
+  #gift a{display:inline-flex;align-items:center;min-height:44px;font-size:13px;text-decoration:underline;text-underline-offset:3px;margin-top:5px}
+  #gift .gift-done{display:block;background:#164f42;color:#fff8e7;border-radius:24px;width:100%;padding:12px;font-size:15px;font-weight:600}
+  @media(prefers-reduced-motion:reduce){#gift[open],#gift .flakes{animation:none}}
 </style>
 </head>
 <body>
 <div id="canvas-wrap"></div>
 <div id="app"></div>
+<dialog id="gift" aria-labelledby="gift-title">
+  <svg class="winter" viewBox="0 0 400 145" aria-hidden="true">
+    <defs>
+      <linearGradient id="ribbon" x2="0" y2="1">
+        <stop stop-color="#f46562"/><stop offset=".45" stop-color="#c92640"/><stop offset="1" stop-color="#891932"/>
+      </linearGradient>
+      <pattern id="flakes" width="79" height="56" patternUnits="userSpaceOnUse">
+        <g fill="#fff5d5"><circle cx="7" cy="8" r="1.5"/><circle cx="37" cy="42" r="1.8"/><circle cx="67" cy="17" r=".9"/><circle cx="57" cy="52" r="1"/></g>
+      </pattern>
+      <g id="fir">
+        <path d="M0 0L-14 30H-8L-20 51H-12L-26 77Q0 85 26 77L12 51H20L8 30H14Z" fill="#22705c"/>
+        <path d="M0 0L-13 28L-4 23L2 28L8 24L13 28ZM-8 30L-19 50L-4 43L3 49L9 44L19 50L9 32Q0 38 -8 30" fill="#c6e4d8"/>
+        <g fill="#ffd675"><circle cy="36" r="2"/><circle cx="-10" cy="57" r="2"/><circle cx="9" cy="67" r="2.4"/></g>
+      </g>
+      <g id="bow-half">
+        <path d="M0 0Q-12 38 -53 55L-32 58L-27 75Q-2 57 9 10Z" fill="url(#ribbon)" stroke="#ffb875"/>
+        <path d="M0 0C-51 -60 -79 -40 -65 0C-59 21 -20 17 0 5Z" fill="url(#ribbon)" stroke="#ffb875" stroke-width="1.5"/>
+        <path d="M-5 3Q-73 -24 -60 3Q-53 16 -5 3" fill="#83162c"/>
+        <path d="M-58 -28Q-42 -34 -13 -9" fill="none" stroke="#ff9281" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <path d="M0 98Q64 56 160 110T400 79V145H0" fill="#296157"/>
+    <path d="M185 0H215V122H185Z" fill="#bd2641" stroke="#ffd387" stroke-width="2"/>
+    <path d="M0 48H400V72H0Z" fill="url(#ribbon)" stroke="#ffce82" stroke-width="2"/>
+    <use href="#fir" transform="translate(24 60) scale(.94)"/><use href="#fir" transform="translate(61 34) scale(1.12)"/>
+    <use href="#fir" transform="translate(100 80) scale(.65)"/><use href="#fir" transform="translate(365 70) scale(.8)"/>
+    <use href="#fir" transform="translate(337 47) scale(1.08)"/>
+    <rect class="flakes" y="-56" width="400" height="201" fill="url(#flakes)" opacity=".8"/>
+    <path d="M0 122Q77 100 203 123T400 105V145H0Z" fill="#d4e9e1"/>
+    <g transform="translate(270 87)">
+      <path d="M-20 10L0 -9L21 10V42H-20" fill="#b63639"/>
+      <path d="M-26 12L0 -12L27 12" stroke="#fff9ee" fill="none" stroke-width="8" stroke-linecap="round"/>
+      <path d="M-13 16H-2V27H-13ZM6 16H15V37H6Z" fill="#ffdd86"/>
+    </g>
+    <path d="M0 119Q70 139 185 128T400 127V146H0Z" fill="#fff9eb"/>
+    <g transform="translate(200 57)"><use href="#bow-half"/><use href="#bow-half" transform="scale(-1 1)"/>
+      <rect x="-13" y="-12" width="26" height="28" rx="8" fill="url(#ribbon)" stroke="#ffc785"/>
+      <path d="M0 10C-18 -1 -4 -9 0 -3C4 -9 18 -1 0 10" fill="#ffe2a0"/>
+    </g>
+  </svg>
+  <button type="button" class="gift-x" aria-label="Geschenk schließen" autofocus>✕</button>
+  <div class="gift-note">
+    <p class="greeting">✦ Frohe Weihnachten ✦</p>
+    <h2 id="gift-title">Ich liebe dich ❤️</h2>
+    <div id="gift-video"></div>
+    <a href="https://youtu.be/CN0DjiTch5I?si=waAQzsPmOXp0ThKV" target="_blank" rel="noopener">Auf YouTube ansehen ↗</a>
+    <button class="gift-done" type="button">Geschenk schließen</button>
+  </div>
+</dialog>
+
 <div id="fb-banner" role="status" aria-live="polite"></div>
 
 <script type="module">
@@ -654,7 +720,7 @@ function renderAuth() {
       <div class="text-center mb-5">
         <div class="text-5xl mb-2">🌴</div>
         <h1 class="font-serif text-2xl text-ink">Unsere kleine Welt</h1>
-        <p class="text-sm text-ink/60 mt-1">Eine kleine Insel für euch – voller gemeinsamer Erinnerungen.</p>
+        <p class="text-sm text-ink/60 mt-1">Eine kleine Insel für Uns</p>
       </div>
       <div class="flex mb-5 border-b border-cream">
         <button data-tab="create" class="flex-1 py-2.5 text-sm min-tap ${tab === 'create' ? 'tab-active' : 'text-ink/50'}">Neu hier</button>
@@ -1022,6 +1088,50 @@ function leaveIsland() {
   rebuildBuildings();
   render();
 }
+// The gift lives outside #app so Firestore snapshots cannot restart its video.
+const gift = $('#gift');
+function openGift() {
+  if (gift.open) return;
+  document.activeElement?.blur();
+  const video = document.createElement('iframe');
+  video.title = 'Ein Weihnachtsgeschenk für dich';
+  video.referrerPolicy = 'strict-origin-when-cross-origin';
+  video.allow = 'encrypted-media; picture-in-picture; fullscreen';
+  video.allowFullscreen = true;
+  video.src = 'https://www.youtube-nocookie.com/embed/CN0DjiTch5I?playsinline=1&rel=0';
+  $('#gift-video').replaceChildren(video);
+  gift.showModal();
+  gift.scrollTop = 0;
+}
+gift.addEventListener('click', e => {
+  if (e.target.closest('button')) { $('#gift-video').replaceChildren(); gift.close(); }
+});
+gift.addEventListener('close', () => {
+  if (!gift.open) $('#gift-video').replaceChildren();
+});
+
+// Midnight in Berlin on each date (CET). Use the same window on every device.
+const christmasStart = Date.parse('2026-12-24T00:00:00+01:00');
+const christmasEnd = Date.parse('2026-12-25T00:00:00+01:00');
+let midnightTimer;
+let shownTo = null;
+function checkChristmas() {
+  clearTimeout(midnightTimer);
+  if (!['aniuta','pingwin'].includes(S.me?.id) || shownTo === S.me) return;
+  const now = Date.now();
+  if (now < christmasStart) {
+    midnightTimer = setTimeout(checkChristmas, Math.min(christmasStart-now, 86400000));
+  } else if (now < christmasEnd && !document.hidden) {
+    shownTo = S.me;
+    openGift();
+  }
+}
+document.addEventListener('visibilitychange', checkChristmas);
+document.addEventListener('input', e => {
+  if (e.target.id !== 's-island' || S.me?.id !== 'wasja') return;
+  if (e.target.value.trim().toLowerCase() === 'king') openGift();
+});
+
 async function enterWorld({me, island}) {
   island = await prepareIsland(island);
   S.me = me;
@@ -1035,6 +1145,7 @@ async function enterWorld({me, island}) {
     startScene();
     store.subscribe(island.id);
   }
+  checkChristmas();
   try { localStorage.setItem(SESSION, me.id); }
   catch { setBanner('err', 'Deine Anmeldung konnte auf diesem Gerät nicht gespeichert werden.'); }
 }
@@ -1150,6 +1261,9 @@ const Actions = {
     }, '#join-err');
   },
   logout() {
+    clearTimeout(midnightTimer);
+    shownTo = null;
+    if (gift.open) gift.close();
     try { localStorage.removeItem(SESSION); }
     catch { setBanner('err', 'Die Anmeldung konnte auf diesem Gerät nicht entfernt werden.'); }
     leaveIsland();
@@ -1321,6 +1435,7 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
+  if (gift.open) return;
   if (S.ui.busy) return;
   if (e.key === 'Enter') {
     const t = e.target;
@@ -1808,7 +1923,32 @@ scene.add(boat);
   const hull = new THREE.Mesh(new THREE.CapsuleGeometry(0.6, 1.8, 6, 10), mat(0xe8b894, { roughness: 0.9 }));
   hull.rotation.z = Math.PI / 2; hull.rotation.x = Math.PI / 2; hull.position.y = -.12; hull.scale.set(.66, .72, .62); boat.add(hull);
   const inner = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.15, 0.7), mat(0xcaa07a)); inner.position.y = .19; boat.add(inner);
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 6), mat(0x8a6a44)); mast.position.y = 1.08; boat.add(mast);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.66, 6), mat(0x8a6a44)); mast.position.y = 1.31; boat.add(mast);
+  // Swedish flag, with the Nordic cross towards the mast.
+  const flagGeo = new THREE.PlaneGeometry(1.02,.6375,16,4);
+  const flag = new THREE.Mesh(flagGeo,new THREE.ShaderMaterial({
+    side:THREE.DoubleSide,
+    uniforms:{time:oceanUniforms.uTime},
+    vertexShader:`
+      uniform float time;
+      varying vec2 cloth;
+      void main(){
+        cloth=uv;
+        vec3 p=position;
+        p.z+=uv.x*.12*sin(uv.x*6.-time*3.);
+        p.y+=uv.x*(.044*cos(uv.x*5.-time*3.)-.055);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 cloth;
+      void main(){
+        float crossBar=min(abs(cloth.x-.625)*16.,abs(cloth.y-.5)*10.);
+        vec3 color=mix(vec3(.995,.80,.0),vec3(.0,.415,.655),smoothstep(.88,1.12,crossBar));
+        gl_FragColor=vec4(color,1.);
+      }`
+  }));
+  flag.position.set(-.515,2.29,0);
+  boat.add(flag);
   const sailGeo = new THREE.BufferGeometry();
   sailGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 1.6, 0, 1.2, 0.4, 0], 3));
   sailGeo.computeVertexNormals();
