@@ -1,0 +1,2437 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<title>Unsere kleine Welt</title>
+<meta name="theme-color" content="#fdf6ec" />
+<meta name="description" content="Eine gemütliche, private Insel, auf der jede Erinnerung ein kleines Gebäude wird." />
+<script src="https://cdn.tailwindcss.com/3.4.5"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: {
+      fontFamily: { serif: ['Georgia','Cambria','serif'] },
+      colors: { cream:'#fdf6ec', mint:'#d9f0e3', sky:'#dbeafe', peach:'#fde4d0', ink:'#3b2f2a', clay:'#e07856' }
+    } }
+  };
+</script>
+<style>
+  :root{
+    --sat:env(safe-area-inset-top,0px);
+    --sab:env(safe-area-inset-bottom,0px);
+    --sal:env(safe-area-inset-left,0px);
+    --sar:env(safe-area-inset-right,0px);
+  }
+  html,body{height:100%;margin:0;overscroll-behavior:none}
+  body{background:#fdf6ec;font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#3b2f2a;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+  #canvas-wrap{position:fixed;inset:0;background:linear-gradient(#bfe6ff,#e9f7ef);transition:background 1s}
+  #canvas-wrap canvas{display:block;width:100%;height:100%;touch-action:none}
+  .card{background:#fffdf9;border:1px solid #f0e4d4;box-shadow:0 10px 30px -12px rgba(120,80,40,.25)}
+  .btn{transition:transform .12s ease, box-shadow .2s ease, background .2s}
+  .btn:active{transform:scale(.96)}
+  .btn:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #e07856;outline-offset:2px}
+  .fade-in{animation:fadeIn .35s ease both}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .float-heart{position:fixed;font-size:26px;animation:floatHeart 2.8s ease-out forwards;pointer-events:none;z-index:60}
+  @keyframes floatHeart{0%{opacity:0;transform:translateY(0) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translateY(-180px) scale(1.2)}}
+  .hidden{display:none!important}
+  .tab-active{border-bottom:3px solid #e07856;color:#3b2f2a;font-weight:600}
+  input,textarea,select{background:#fffdf9}
+  .scroll-thin::-webkit-scrollbar{width:8px}.scroll-thin::-webkit-scrollbar-thumb{background:#e8d9c6;border-radius:8px}
+  .avatar{object-fit:cover;border-radius:9999px;background:#f0e4d4}
+  .avatar-ico{display:inline-flex;align-items:center;justify-content:center;border-radius:9999px;background:#fde4d0}
+  .modal-sheet{max-height:calc(100dvh - var(--sat) - var(--sab) - 24px)}
+  .modal-scroll{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .min-tap{min-width:44px;min-height:44px}
+
+  .glass{
+    background:rgba(255,253,249,.72);
+    backdrop-filter:saturate(1.6) blur(16px);
+    -webkit-backdrop-filter:saturate(1.6) blur(16px);
+    border:1px solid rgba(240,228,212,.85);
+    box-shadow:0 8px 24px -14px rgba(80,50,20,.45);
+  }
+  .float-top{position:fixed;z-index:22;top:calc(var(--sat) + 10px);left:calc(var(--sal) + 12px);right:calc(var(--sar) + 12px);pointer-events:none}
+  .float-top > *{pointer-events:auto}
+  .profile-chip{display:inline-flex;align-items:center;gap:.55rem;padding:.4rem .55rem .4rem .4rem;border-radius:9999px;max-width:100%}
+  .avatar-stack{position:relative;width:36px;height:36px;flex:none}
+  .avatar-stack .avatar,.avatar-stack .avatar-ico{width:36px;height:36px;border:2px solid #fff;box-shadow:0 2px 6px -2px rgba(120,80,40,.35)}
+  .avatar-stack .partner{position:absolute;left:20px;top:0}
+  .chip-title{min-width:0;line-height:1.15;padding-right:.2rem}
+  .chip-title .nm{font-family:Georgia,Cambria,serif;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
+  .chip-title .mt{font-size:10.5px;color:rgba(59,47,42,.6);display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;max-width:44vw}
+  .chip-title .mt .dot{width:6px;height:6px;border-radius:9999px;flex:none}
+  .icon-pill{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:9999px;font-size:18px;transition:transform .12s,background .2s}
+  .icon-pill:active{transform:scale(.93)}
+  .time-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.35rem .7rem;border-radius:9999px;font-size:11px;font-weight:600;color:#39668a}
+  @media (max-width:400px){.chip-title .mt .opt{display:none}}
+
+  .sheet{
+    position:fixed;left:0;right:0;bottom:0;z-index:24;
+    background:linear-gradient(rgba(253,246,236,0) 0%,rgba(253,246,236,.75) 26%,#fdf6ec 60%);
+    transition:transform .28s cubic-bezier(.22,.9,.3,1);
+    touch-action:pan-y;
+  }
+  .sheet-handle{display:flex;align-items:center;justify-content:center;gap:.5rem;padding:.55rem 0 .5rem;cursor:pointer;user-select:none}
+  .sheet-pill{width:46px;height:5px;border-radius:9999px;background:#d8c7ae}
+  .sheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 14px calc(var(--sab) + 96px)}
+  .sheet:not(.open) .sheet-body{display:none}
+  .sheet.open{transform:translateY(0)}
+  .sheet:not(.open){transform:translateY(0)}
+  .sheet-backdrop{position:fixed;inset:0;z-index:23;background:rgba(59,47,42,.18);opacity:0;pointer-events:none;transition:opacity .25s}
+  .sheet-backdrop.show{opacity:1;pointer-events:auto}
+
+  #fb-banner{position:fixed;top:calc(var(--sat) + 10px);left:50%;transform:translateX(-50%);z-index:80;padding:.5rem 1rem;border-radius:9999px;font-size:12px;font-weight:600;display:none}
+  #fb-banner.show{display:block}
+</style>
+</head>
+<body>
+<div id="canvas-wrap"></div>
+<div id="app"></div>
+<div id="fb-banner" role="status" aria-live="polite"></div>
+
+<!-- ============================================================
+     FIREBASE LAYER (module load order matters: this runs first
+     and defines window.OLWStore synchronously so the UI script
+     can rely on it). The Firebase SDK itself is loaded lazily
+     inside init() so the module can boot instantly.
+     ============================================================ -->
+<script type="module">
+// This module runs before the UI classic script? No – classic scripts run
+// before deferred modules. To make sure window.OLWStore is always present,
+// we also provide a stub in the classic script below. Here we *upgrade* the
+// stub with the real implementation.
+const firebaseConfig = {
+  apiKey: "AIzaSyA0R-OEQZHYzJ8S5VDtWejfmo9cu-7WXzw",
+  authDomain: "ourlittleworld-865ac.firebaseapp.com",
+  projectId: "ourlittleworld-865ac",
+  storageBucket: "ourlittleworld-865ac.firebasestorage.app",
+  messagingSenderId: "142946300778",
+  appId: "1:142946300778:web:1a050f99990e4acf22ab13"
+};
+
+let app = null, auth = null, db = null, storage = null;
+let initError = null;
+let currentSub = null;
+let fbModules = null;
+
+/* ---------- helpers ---------- */
+function codeErr(code, msg) { const e = new Error(msg || code); e.code = code; return e; }
+
+function hasCrypto() {
+  return typeof crypto !== 'undefined' && crypto && typeof crypto.getRandomValues === 'function';
+}
+function randomSalt() {
+  const a = new Uint8Array(16);
+  if (hasCrypto()) crypto.getRandomValues(a);
+  else for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256);
+  return Array.from(a).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function sha256Hex(text) {
+  const enc = new TextEncoder().encode(text);
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', enc);
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  // Fallback simple hash (not cryptographically strong, only for environment without SubtleCrypto)
+  let h1 = 0x12345678, h2 = 0x9abcdef0;
+  for (let i = 0; i < enc.length; i++) {
+    h1 = (h1 ^ enc[i]) * 16777619 >>> 0;
+    h2 = (h2 + enc[i] * (i + 1)) >>> 0;
+  }
+  return (h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')).repeat(4);
+}
+async function pinHash(pin, salt) {
+  let h = await sha256Hex(salt + '|' + pin);
+  for (let i = 0; i < 500; i++) h = await sha256Hex(h + salt);
+  return h;
+}
+function syntheticEmail(normalizedName) {
+  const safe = normalizedName.replace(/[^a-z0-9]/g, c => '_' + c.charCodeAt(0).toString(16));
+  return safe + '@olw.local';
+}
+const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function genCode() {
+  const a = new Uint32Array(6);
+  if (hasCrypto()) crypto.getRandomValues(a);
+  else for (let i = 0; i < 6; i++) a[i] = Math.floor(Math.random() * 4294967296);
+  let out = '';
+  for (let i = 0; i < 6; i++) out += CHARS[a[i] % CHARS.length];
+  return out;
+}
+function tsToMs(v) {
+  if (!v) return 0;
+  if (typeof v === 'number') return v;
+  if (typeof v.toMillis === 'function') return v.toMillis();
+  const d = v instanceof Date ? v : new Date(v);
+  return isNaN(d.getTime()) ? 0 : d.getTime();
+}
+
+/* ---------- lazy SDK loader ---------- */
+async function loadModules() {
+  if (fbModules) return fbModules;
+  const [appM, authM, dbM, storageM] = await Promise.all([
+    import("https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js"),
+    import("https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js"),
+    import("https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js"),
+    import("https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js"),
+  ]);
+  fbModules = { appM, authM, dbM, storageM };
+  return fbModules;
+}
+
+/* ---------- public API ---------- */
+const OLWStore = {
+  initError: null,
+
+  async init() {
+    try {
+      const { appM, authM, dbM, storageM } = await loadModules();
+      app = appM.initializeApp(firebaseConfig);
+      auth = authM.getAuth(app);
+      db = dbM.getFirestore(app);
+      storage = storageM.getStorage(app);
+
+      // Warm up: ensure auth can connect (anonymous or existing)
+      await new Promise((resolve) => {
+        const unsub = authM.onAuthStateChanged(auth, (u) => { unsub(); resolve(u); }, () => { unsub(); resolve(null); });
+        setTimeout(() => { try { unsub(); } catch (e) {} resolve(auth.currentUser); }, 4000);
+      });
+      if (!auth.currentUser) {
+        try { await authM.signInAnonymously(auth); }
+        catch (e) { initError = e; }
+      }
+      return true;
+    } catch (e) {
+      initError = e;
+      this.initError = e;
+      console.error('Firebase init failed', e);
+      return false;
+    }
+  },
+
+  async restoreSession() {
+    if (!db) return null;
+    let userId = null;
+    try { userId = localStorage.getItem('olw_userId'); } catch (e) {}
+    if (!userId) return null;
+    const { doc, getDoc } = fbModules.dbM;
+    try {
+      const snap = await getDoc(doc(db, 'users', userId));
+      if (!snap.exists()) { try { localStorage.removeItem('olw_userId'); } catch (e) {} return null; }
+      const u = snap.data();
+      this._uid = userId;
+      const me = {
+        userId, displayName: u.displayName || 'Du', avatarEmoji: u.avatarEmoji || '🦊',
+        avatarUrl: u.avatarUrl || null, islandId: u.islandId || null, code: u.code || null
+      };
+      let island = null;
+      if (me.islandId) {
+        const islSnap = await getDoc(doc(db, 'islands', me.islandId));
+        if (islSnap.exists()) island = Object.assign({ id: me.islandId }, islSnap.data());
+      }
+      return { me, island };
+    } catch (e) {
+      console.warn('restoreSession failed', e);
+      return null;
+    }
+  },
+
+  async register(name, pin, profile) {
+    if (!db || !auth) throw codeErr('NO_DB', 'Keine Verbindung.');
+    const { collection, query, where, getDocs, limit, doc, setDoc, serverTimestamp, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInAnonymously } = fbModules.dbM;
+    const authM = fbModules.authM;
+    const normalizedName = String(name).trim().toLowerCase();
+    const email = syntheticEmail(normalizedName);
+
+    const taken = await getDocs(query(collection(db, 'users'), where('normalizedName', '==', normalizedName), limit(1)));
+    if (!taken.empty) throw codeErr('NAME_TAKEN', 'Dieser Name ist bereits vergeben.');
+
+    const salt = randomSalt();
+    const ph = await pinHash(pin, salt);
+    let uid = null;
+
+    try {
+      if (auth.currentUser && auth.currentUser.isAnonymous) { try { await signOut(auth); } catch (e) {} }
+      let cred = null;
+      const pass = pin.replace(/[^0-9a-z]/gi, '') + '!Aa1';
+      try {
+        cred = await authM.createUserWithEmailAndPassword(auth, email, pass);
+      } catch (e) {
+        if (e.code === 'auth/email-already-in-use') {
+          try { cred = await authM.signInWithEmailAndPassword(auth, email, pass); }
+          catch (e2) { throw codeErr('NAME_TAKEN', 'Dieser Name ist bereits vergeben.'); }
+        } else throw e;
+      }
+      uid = cred.user.uid;
+    } catch (e) {
+      if (!auth.currentUser) { try { await authM.signInAnonymously(auth); } catch (e2) {} }
+      if (e.code === 'auth/email-already-in-use') throw codeErr('NAME_TAKEN', 'Dieser Name ist bereits vergeben.');
+      throw e;
+    }
+
+    this._uid = uid;
+    const userRef = doc(db, 'users', uid);
+    const userDoc = {
+      displayName: name.trim(),
+      normalizedName,
+      pinHash: ph,
+      salt,
+      avatarEmoji: profile.avatarEmoji || '🦊',
+      avatarUrl: profile.avatarUrl || null,
+      islandId: null,
+      code: null,
+      createdAt: serverTimestamp(),
+      lastActiveAt: serverTimestamp(),
+      emailKey: email
+    };
+    await setDoc(userRef, userDoc);
+    try { localStorage.setItem('olw_userId', uid); } catch (e) {}
+
+    return {
+      me: { userId: uid, displayName: userDoc.displayName, avatarEmoji: userDoc.avatarEmoji, avatarUrl: userDoc.avatarUrl, islandId: null, code: null },
+      island: null
+    };
+  },
+
+  async login(name, pin) {
+    if (!db) throw codeErr('NO_DB', 'Keine Verbindung.');
+    const { collection, query, where, getDocs, limit, doc, updateDoc, getDoc, serverTimestamp, signOut, signInWithEmailAndPassword, signInAnonymously } = fbModules.dbM;
+    const authM = fbModules.authM;
+    const normalizedName = String(name).trim().toLowerCase();
+    const q = await getDocs(query(collection(db, 'users'), where('normalizedName', '==', normalizedName), limit(1)));
+    if (q.empty) throw codeErr('NOT_FOUND', 'Name nicht gefunden.');
+    const uDoc = q.docs[0];
+    const u = uDoc.data();
+    const ph = await pinHash(pin, u.salt || '');
+    if (ph !== u.pinHash) throw codeErr('WRONG_PIN', 'PIN ist falsch.');
+
+    const email = u.emailKey || syntheticEmail(normalizedName);
+    const pass = pin.replace(/[^0-9a-z]/gi, '') + '!Aa1';
+    try {
+      if (auth.currentUser) { try { await authM.signOut(auth); } catch (e) {} }
+      try { await authM.signInWithEmailAndPassword(auth, email, pass); }
+      catch (e) { try { await authM.signInAnonymously(auth); } catch (e2) {} }
+    } catch (e) { /* continue */ }
+
+    this._uid = uDoc.id;
+    try { await updateDoc(doc(db, 'users', uDoc.id), { lastActiveAt: serverTimestamp() }); } catch (e) {}
+    try { localStorage.setItem('olw_userId', uDoc.id); } catch (e) {}
+
+    const me = {
+      userId: uDoc.id, displayName: u.displayName || name,
+      avatarEmoji: u.avatarEmoji || '🦊', avatarUrl: u.avatarUrl || null,
+      islandId: u.islandId || null, code: u.code || null
+    };
+    let island = null;
+    if (me.islandId) {
+      const islSnap = await getDoc(doc(db, 'islands', me.islandId));
+      if (islSnap.exists()) island = Object.assign({ id: me.islandId }, islSnap.data());
+    }
+    return { me, island };
+  },
+
+  async logout() {
+    try { if (auth && fbModules) await fbModules.authM.signOut(auth); } catch (e) {}
+    try { localStorage.removeItem('olw_userId'); } catch (e) {}
+    this._uid = null;
+  },
+
+  async updateProfile(patch) {
+    const { doc, setDoc } = fbModules.dbM;
+    const uid = this._uid || (auth.currentUser && auth.currentUser.uid);
+    if (!uid) return;
+    this._uid = uid;
+    await setDoc(doc(db, 'users', uid), patch, { merge: true });
+  },
+
+  async uniqueIslandCode() {
+    const { collection, where, query, limit, getDocs } = fbModules.dbM;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const code = genCode();
+      const snap = await getDocs(query(collection(db, 'islands'), where('code', '==', code), limit(1)));
+      if (snap.empty) return code;
+    }
+    throw codeErr('CODE_TAKEN', 'Insel-Code konnte nicht erzeugt werden.');
+  },
+
+  async createIsland(name) {
+    const { collection, doc, setDoc, serverTimestamp } = fbModules.dbM;
+    const uid = this._uid || (auth.currentUser && auth.currentUser.uid);
+    if (!uid) throw codeErr('NO_USER', 'Nicht angemeldet.');
+    const code = await this.uniqueIslandCode();
+    const islRef = doc(collection(db, 'islands'));
+    const data = {
+      code,
+      name: name || 'Unsere kleine Welt',
+      members: [uid],
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    };
+    await setDoc(islRef, data);
+    await setDoc(doc(db, 'users', uid), { islandId: islRef.id, code }, { merge: true });
+    return { id: islRef.id, code, name: data.name, members: data.members };
+  },
+
+  async joinIsland(code) {
+    const { collection, query, where, getDocs, limit, doc, updateDoc, setDoc, serverTimestamp } = fbModules.dbM;
+    const uid = this._uid || (auth.currentUser && auth.currentUser.uid);
+    if (!uid) throw codeErr('NO_USER', 'Nicht angemeldet.');
+    const q = await getDocs(query(collection(db, 'islands'), where('code', '==', code.toUpperCase()), limit(1)));
+    if (q.empty) throw codeErr('NOT_FOUND', 'Insel-Code nicht gefunden.');
+    const islDoc = q.docs[0];
+    const isl = islDoc.data();
+    const members = Array.isArray(isl.members) ? isl.members.slice() : [];
+    if (!members.includes(uid)) {
+      if (members.length >= 2) throw codeErr('FULL', 'Diese Insel ist schon voll.');
+      members.push(uid);
+      await updateDoc(doc(db, 'islands', islDoc.id), { members, updatedAt: serverTimestamp() });
+    }
+    await setDoc(doc(db, 'users', uid), { islandId: islDoc.id, code: isl.code }, { merge: true });
+    return { id: islDoc.id, code: isl.code, name: isl.name, members };
+  },
+
+  async renameIsland(islandId, name) {
+    const { doc, updateDoc, serverTimestamp } = fbModules.dbM;
+    await updateDoc(doc(db, 'islands', islandId), { name, updatedAt: serverTimestamp() });
+  },
+
+  async saveMemory(islandId, mem, authorName) {
+    const { doc, setDoc, serverTimestamp } = fbModules.dbM;
+    const storageM = fbModules.storageM;
+    const uid = this._uid || (auth.currentUser && auth.currentUser.uid);
+    const memRef = doc(db, 'islands', islandId, 'memories', mem.id);
+    let photoUrl = mem.photo || null;
+    if (photoUrl && photoUrl.startsWith('data:image') && storage) {
+      try {
+        const path = `islands/${islandId}/photos/${mem.id}.jpg`;
+        const ref = storageM.ref(storage, path);
+        await storageM.uploadString(ref, photoUrl, 'data_url', { contentType: 'image/jpeg' });
+        photoUrl = await storageM.getDownloadURL(ref);
+      } catch (e) {
+        console.warn('Storage upload failed, keeping inline photo', e);
+      }
+    }
+    const data = {
+      title: mem.title,
+      category: mem.category,
+      date: mem.date || '',
+      note: mem.note || '',
+      mood: mem.mood || '',
+      photoUrl,
+      createdBy: uid || 'anon',
+      authorName: authorName || 'Du',
+      author: mem.author || 'me',
+      slotIndex: 0,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    };
+    await setDoc(memRef, data, { merge: true });
+    return Object.assign({ id: mem.id, photo: photoUrl }, data);
+  },
+
+  async deleteMemory(islandId, memoryId) {
+    const { doc, deleteDoc } = fbModules.dbM;
+    await deleteDoc(doc(db, 'islands', islandId, 'memories', memoryId));
+  },
+
+  async deleteIsland(islandId) {
+    const { collection, getDocs, deleteDoc, doc, setDoc } = fbModules.dbM;
+    const uid = this._uid || (auth.currentUser && auth.currentUser.uid);
+    try {
+      const memSnap = await getDocs(collection(db, 'islands', islandId, 'memories'));
+      const dels = [];
+      memSnap.forEach(d => dels.push(deleteDoc(d.ref)));
+      await Promise.all(dels);
+    } catch (e) { /* ignore */ }
+    try { await deleteDoc(doc(db, 'islands', islandId)); } catch (e) { /* ignore */ }
+    if (uid) await setDoc(doc(db, 'users', uid), { islandId: null, code: null }, { merge: true });
+  },
+
+  unsubscribe() {
+    if (currentSub) { try { currentSub(); } catch (e) {} currentSub = null; }
+  },
+
+  subscribe(islandId, handlers) {
+    this.unsubscribe();
+    const { collection, doc, getDoc, onSnapshot, serverTimestamp, setDoc } = fbModules.dbM;
+    const unsubs = [];
+    const memQuery = collection(db, 'islands', islandId, 'memories');
+    unsubs.push(onSnapshot(memQuery, (snap) => {
+      const mems = [];
+      snap.forEach(d => {
+        const v = d.data();
+        mems.push({
+          id: d.id,
+          title: v.title || 'Ohne Titel',
+          category: v.category || 'coffee',
+          date: v.date || '',
+          note: v.note || '',
+          mood: v.mood || '',
+          photo: v.photoUrl || null,
+          author: v.author || 'me',
+          authorName: v.authorName || '',
+          updatedAt: tsToMs(v.updatedAt),
+          createdAt: tsToMs(v.createdAt)
+        });
+      });
+      handlers.onMemories && handlers.onMemories(mems);
+    }, (err) => { console.warn('memories snapshot error', err); }));
+
+    unsubs.push(onSnapshot(doc(db, 'islands', islandId), (snap) => {
+      if (!snap.exists()) return;
+      const v = snap.data();
+      handlers.onIsland && handlers.onIsland({ id: islandId, code: v.code, name: v.name, members: v.members || [] });
+      const uid = this._uid || (auth.currentUser && auth.currentUser.uid);
+      const members = Array.isArray(v.members) ? v.members : [];
+      const partnerId = members.find(m => m !== uid);
+      if (!partnerId) { handlers.onPartner && handlers.onPartner(null); return; }
+      getDoc(doc(db, 'users', partnerId)).then(ps => {
+        if (!ps.exists()) { handlers.onPartner && handlers.onPartner(null); return; }
+        const p = ps.data();
+        const lastActive = tsToMs(p.lastActiveAt);
+        const online = (Date.now() - lastActive) < 65000;
+        handlers.onPartner && handlers.onPartner(online ? {
+          displayName: p.displayName || 'Partner',
+          avatarEmoji: p.avatarEmoji || '🐰',
+          avatarUrl: p.avatarUrl || null,
+          lastActiveAt: lastActive
+        } : null);
+      }).catch(() => { handlers.onPartner && handlers.onPartner(null); });
+    }, (err) => { console.warn('island snapshot error', err); }));
+
+    const hb = setInterval(() => {
+      const uid = this._uid || (auth.currentUser && auth.currentUser.uid);
+      if (uid) setDoc(doc(db, 'users', uid), { lastActiveAt: serverTimestamp() }, { merge: true }).catch(() => {});
+    }, 30000);
+    unsubs.push(() => clearInterval(hb));
+
+    currentSub = () => { unsubs.forEach(fn => { try { fn(); } catch (e) {} }); };
+  }
+};
+
+// Expose the store. This module executes after the classic UI boots, but the
+// classic UI waits for the 'olw-store-ready' event (also emitted right here).
+window.OLWStore = OLWStore;
+if (auth === null) {
+  // Not yet initialized; _uid gets filled on init/restore/login.
+}
+window.dispatchEvent(new Event('olw-store-ready'));
+</script>
+
+<!-- ============================================================
+     UI LOGIC (classic script). Runs immediately. It installs a
+     safe stub for window.OLWStore (so it always exists), then
+     awaits the real store from the module script.
+     ============================================================ -->
+<script>
+'use strict';
+
+/*
+  ============================================================
+  FIREBASE SECURITY RULES  (copy into Firebase Console)
+  ------------------------------------------------------------
+  --- Firestore Rules ---
+  rules_version = '2';
+  service cloud.firestore {
+    match /databases/{database}/documents {
+      match /users/{userId} {
+        allow read: if request.auth != null;
+        allow create, update: if request.auth != null;
+        allow delete: if false;
+      }
+      match /islands/{islandId} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null;
+        allow update: if request.auth != null &&
+          (request.auth.uid in resource.data.members || resource.data.members.size() < 2);
+        allow delete: if request.auth != null && request.auth.uid in resource.data.members;
+        match /memories/{memoryId} {
+          allow read, write: if request.auth != null;
+        }
+      }
+    }
+  }
+
+  --- Storage Rules ---
+  rules_version = '2';
+  service firebase.storage {
+    match /b/{bucket}/o {
+      match /islands/{islandId}/photos/{file} {
+        allow read, write: if request.auth != null;
+      }
+    }
+  }
+  ============================================================
+*/
+
+const $ = (s, r = document) => r.querySelector(s);
+let sc = null;
+
+const uid = () => 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+const now = () => Date.now();
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const normName = n => String(n || '').trim().toLowerCase();
+function makeCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  const arr = new Uint32Array(6);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+  else for (let i = 0; i < 6; i++) arr[i] = Math.floor(Math.random() * 4294967296);
+  for (let i = 0; i < 6; i++) out += chars[arr[i] % chars.length];
+  return out;
+}
+function ago(ts) {
+  if (!ts) return 'nie';
+  const d = Math.floor((now() - ts) / 1000);
+  if (d < 10) return 'gerade eben';
+  if (d < 60) return d + ' Sek.';
+  if (d < 3600) return Math.floor(d / 60) + ' Min.';
+  if (d < 86400) return Math.floor(d / 3600) + ' Std.';
+  return Math.floor(d / 86400) + ' Tg.';
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  ta.remove();
+}
+
+const AVATARS = ['🦊','🐰','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐙','🦄','🐳','🐧','🦉','🎈','🍓','🌸','🍑','⭐'];
+
+const CATS = {
+  coffee: { label: 'Kaffee / Café', emoji: '☕', short: 'Café' },
+  dinner: { label: 'Essen / Restaurant', emoji: '🍝', short: 'Essen' },
+  walk:   { label: 'Park / Spaziergang', emoji: '🌳', short: 'Park' },
+  beach:  { label: 'Strand / See', emoji: '🏖', short: 'Strand' },
+  movie:  { label: 'Kino / Filmabend', emoji: '🍿', short: 'Kino' },
+  concert:{ label: 'Konzert / Festival', emoji: '🎶', short: 'Konzert' },
+  museum: { label: 'Museum / Städtereise', emoji: '🏛', short: 'Museum' },
+  picnic: { label: 'Picknick', emoji: '🧺', short: 'Picknick' },
+  trip:   { label: 'Roadtrip / Urlaub', emoji: '🗼', short: 'Reise' },
+  hike:   { label: 'Wandern / Natur', emoji: '⛰', short: 'Wandern' },
+  sweet:  { label: 'Eis / Bäckerei', emoji: '🍦', short: 'Süßes' },
+  arcade: { label: 'Spielhalle / Spieleabend', emoji: '🕹', short: 'Spiele' },
+  home:   { label: 'Zuhause / Kuschelabend', emoji: '🏡', short: 'Zuhause' },
+  joke:   { label: 'Meilenstein / Jahrestag', emoji: '⛲', short: 'Jahrestag' },
+};
+const CAT_KEYS = Object.keys(CATS);
+
+const demoSeed = () => { const t = now(); return [
+  { id: uid() + 'a', title: 'Erster Kaffee zusammen', category: 'coffee', date: '2023-02-14', note: 'Du hast genau dasselbe bestellt.', mood: '☕', photo: null, author: 'me', updatedAt: t - 9e7 },
+  { id: uid() + 'b', title: 'Spaziergang im Sonnenuntergang', category: 'walk', date: '2023-05-02', note: 'Der Park war still und der Himmel rosa.', mood: '🌳', photo: null, author: 'partner', updatedAt: t - 8e7 },
+  { id: uid() + 'c', title: 'Filmabend', category: 'movie', date: '2023-07-20', note: 'Wieder vor dem Ende eingeschlafen.', mood: '🍿', photo: null, author: 'me', updatedAt: t - 7e7 },
+  { id: uid() + 'd', title: 'Die kleine Reise', category: 'trip', date: '2023-09-09', note: 'Leuchtturm, salzige Luft, kalte Hände.', mood: '🗼', photo: null, author: 'partner', updatedAt: t - 6e7 },
+  { id: uid() + 'e', title: 'Jahrestagsdinner', category: 'dinner', date: '2024-02-14', note: 'Tisch am Fenster, Kerzenlicht.', mood: '🍝', photo: null, author: 'me', updatedAt: t - 5e7 },
+]; };
+
+const S = {
+  ready: false, firebaseOk: false,
+  me: null,
+  island: null,
+  partner: null,
+  partnerOnline: false,
+  world: { name: 'Unsere kleine Welt', memory: [] },
+  profile: { avatar: '🦊', photo: null },
+  ui: { screen: 'loading', authTab: 'create', drawer: null, editing: null, syncOpen: false, pairing: null, settings: false, sheetOpen: false, busy: false, joinOpen: false },
+  status: { kind: '', text: '' },
+};
+
+/* ---- Safe stub for window.OLWStore (so nothing ever reads undefined) ---- */
+(function installStoreStub() {
+  if (window.OLWStore && typeof window.OLWStore.init === 'function') return;
+  const noopAsync = async () => { throw Object.assign(new Error('store-not-ready'), { code: 'NOT_READY' }); };
+  window.OLWStore = {
+    __stub: true,
+    initError: null,
+    init: async () => false,
+    restoreSession: async () => null,
+    register: noopAsync,
+    login: noopAsync,
+    logout: async () => {},
+    updateProfile: async () => {},
+    createIsland: noopAsync,
+    joinIsland: noopAsync,
+    renameIsland: async () => {},
+    saveMemory: noopAsync,
+    deleteMemory: async () => {},
+    deleteIsland: async () => {},
+    unsubscribe: () => {},
+    subscribe: () => {}
+  };
+})();
+
+/* ---- Wait until the real store (from the module script) is available ---- */
+function getStore() {
+  return window.OLWStore && !window.OLWStore.__stub ? window.OLWStore : null;
+}
+function waitForStore(timeoutMs) {
+  return new Promise((resolve) => {
+    if (getStore()) return resolve(getStore());
+    let done = false;
+    const finish = () => { if (!done) { done = true; cleanup(); resolve(getStore()); } };
+    const onReady = () => finish();
+    function cleanup() {
+      window.removeEventListener('olw-store-ready', onReady);
+      clearTimeout(t);
+    }
+    window.addEventListener('olw-store-ready', onReady);
+    const t = setTimeout(finish, timeoutMs || 12000);
+  });
+}
+
+function placeFromBerlin() {
+  let h = new Date().getHours();
+  try {
+    const fmt = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit', hour12: false });
+    const parts = fmt.formatToParts(new Date());
+    const hh = parts.find(p => p.type === 'hour'); const mm = parts.find(p => p.type === 'minute');
+    if (hh && mm) h = parseInt(hh.value, 10) + parseInt(mm.value, 10) / 60;
+  } catch (e) { /* fallback */ }
+  if (h >= 5 && h < 8) return 'dawn';
+  if (h >= 8 && h < 17) return 'day';
+  if (h >= 17 && h < 20.5) return 'sunset';
+  return 'night';
+}
+const currentPlace = () => placeFromBerlin();
+const placeLabel = p => ({ dawn: 'Morgendämmerung', day: 'Tag', sunset: 'Abendrot', night: 'Sternennacht' }[p] || 'Tag');
+
+function avatarHTML(which, size, extraClass) {
+  const p = which === 'partner' ? (S.partner || {}) : S.profile;
+  const cls = 'avatar ' + (extraClass || '');
+  if (p && p.photo) return `<img src="${p.photo}" alt="" class="${cls}" style="width:${size}px;height:${size}px"/>`;
+  const emoji = (p && p.avatar) || '🦊';
+  return `<span class="avatar-ico ${extraClass || ''}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.6)}px" aria-hidden="true">${emoji}</span>`;
+}
+
+function setBanner(kind, text) {
+  S.status = { kind: kind || '', text: text || '' };
+  const el = $('#fb-banner');
+  if (!el) return;
+  if (!text) { el.classList.remove('show'); return; }
+  el.style.background = kind === 'err' ? 'rgba(254,226,226,.96)' : kind === 'ok' ? 'rgba(217,240,227,.96)' : 'rgba(255,244,214,.96)';
+  el.style.color = kind === 'err' ? '#b91c1c' : '#3b2f2a';
+  el.textContent = text;
+  el.classList.add('show');
+}
+
+/* ============ RENDER ============ */
+function render() {
+  const app = $('#app');
+  if (!app) return;
+  if (S.ui.screen === 'loading') { app.innerHTML = renderLoading(); return; }
+  if (S.ui.screen === 'auth') { app.innerHTML = renderAuth(); bindAvatarPicker(); return; }
+  if (S.ui.screen === 'choice') { app.innerHTML = renderChoice(); return; }
+  app.innerHTML = renderWorld();
+  bindAvatarPicker();
+  bindSheet();
+}
+function renderLoading() {
+  return `<div class="min-h-screen flex items-center justify-center px-4" style="min-height:100dvh">
+    <div class="card rounded-3xl w-full max-w-md p-8 text-center fade-in">
+      <div class="text-5xl mb-3">🌴</div>
+      <h1 class="font-serif text-2xl text-ink mb-2">Unsere kleine Welt</h1>
+      <p class="text-sm text-ink/60">${esc(S.status.text || 'Insel wird vorbereitet …')}</p>
+    </div>
+  </div>`;
+}
+function renderAuth() {
+  const tab = S.ui.authTab;
+  return `<div class="min-h-screen flex items-center justify-center px-4" style="min-height:100dvh;padding-top:calc(var(--sat) + 1rem);padding-bottom:calc(var(--sab) + 1rem)">
+    <div class="card rounded-3xl w-full max-w-md p-6 fade-in">
+      <div class="text-center mb-5">
+        <div class="text-5xl mb-2">🌴</div>
+        <h1 class="font-serif text-2xl text-ink">Unsere kleine Welt</h1>
+        <p class="text-sm text-ink/60 mt-1">Eine private Insel nur für euch – voller gemeinsamer Erinnerungen.</p>
+      </div>
+      <div class="flex mb-5 border-b border-cream">
+        <button data-tab="create" class="flex-1 py-2.5 text-sm min-tap ${tab === 'create' ? 'tab-active' : 'text-ink/50'}">Neu hier</button>
+        <button data-tab="signin" class="flex-1 py-2.5 text-sm min-tap ${tab === 'signin' ? 'tab-active' : 'text-ink/50'}">Anmelden</button>
+      </div>
+      ${tab === 'create' ? `
+        <label class="block text-xs font-semibold text-ink/70 mb-1" for="c-name">Wie sollen wir dich nennen?</label>
+        <input id="c-name" class="w-full rounded-xl border border-cream px-3 py-3 mb-3 text-base" placeholder="Dein Name" maxlength="20" autocomplete="off" spellcheck="false"/>
+        <div class="mb-3">
+          <div class="text-xs font-semibold text-ink/70 mb-1">Such dir ein Insel-Maskottchen aus</div>
+          <div id="avatar-picker" class="grid grid-cols-10 gap-1">
+            ${AVATARS.map(a => `<button type="button" data-avatar="${a}" class="btn text-lg rounded-lg py-1 min-tap ${S.profile.avatar === a ? 'bg-peach' : 'bg-white'}" aria-pressed="${S.profile.avatar === a}" aria-label="Avatar ${a}">${a}</button>`).join('')}
+          </div>
+        </div>
+        <label class="block text-xs font-semibold text-ink/70 mb-1" for="c-pin">PIN <span class="font-normal text-ink/40">(4–6 Ziffern)</span></label>
+        <input id="c-pin" type="tel" inputmode="numeric" class="w-full rounded-xl border border-cream px-3 py-3 mb-4 text-base tracking-widest" placeholder="••••" maxlength="6" autocomplete="off"/>
+        <div id="c-err" class="text-xs text-red-500 mb-2 hidden"></div>
+        <button id="do-create" class="btn w-full bg-clay text-white rounded-xl py-3.5 font-semibold text-base min-tap" ${S.ui.busy ? 'disabled' : ''}>${S.ui.busy ? 'Einen Moment …' : 'Meine Insel eröffnen'}</button>
+        <p class="text-[11px] text-ink/40 text-center mt-3">Dein Konto wird sicher in der Cloud gespeichert.</p>
+      ` : `
+        <label class="block text-xs font-semibold text-ink/70 mb-1" for="s-name">Dein Name</label>
+        <input id="s-name" class="w-full rounded-xl border border-cream px-3 py-3 mb-3 text-base" placeholder="Dein Name" maxlength="20" autocomplete="off"/>
+        <label class="block text-xs font-semibold text-ink/70 mb-1" for="s-pin">PIN</label>
+        <input id="s-pin" type="tel" inputmode="numeric" class="w-full rounded-xl border border-cream px-3 py-3 mb-4 text-base tracking-widest" placeholder="••••" maxlength="6" autocomplete="off"/>
+        <div id="s-err" class="text-xs text-red-500 mb-2 hidden"></div>
+        <button id="do-signin" class="btn w-full bg-clay text-white rounded-xl py-3.5 font-semibold text-base min-tap" ${S.ui.busy ? 'disabled' : ''}>${S.ui.busy ? 'Einen Moment …' : 'Anmelden'}</button>
+        <button id="do-demo" class="btn w-full mt-2 bg-mint text-ink rounded-xl py-3.5 font-semibold text-base min-tap">Erst mal reinschauen</button>
+        <p class="text-[11px] text-ink/40 text-center mt-3">Dein Konto bleibt bestehen – auch nach dem Abmelden.</p>
+      `}
+    </div>
+  </div>`;
+}
+function renderChoice() {
+  return `<div class="min-h-screen flex items-center justify-center px-4" style="min-height:100dvh;padding-top:calc(var(--sat) + 1rem);padding-bottom:calc(var(--sab) + 1rem)">
+    <div class="card rounded-3xl w-full max-w-md p-6 fade-in">
+      <div class="text-center mb-5">
+        <div class="text-5xl mb-2">🏝</div>
+        <h1 class="font-serif text-2xl text-ink">Willkommen${S.me ? ' ' + esc(S.me.displayName) : ''}!</h1>
+        <p class="text-sm text-ink/60 mt-1">Was möchtest du jetzt tun?</p>
+      </div>
+      <button id="choice-new" class="btn w-full bg-clay text-white rounded-2xl py-4 font-semibold text-base mb-3 min-tap" ${S.ui.busy ? 'disabled' : ''}>Neue Insel erstellen</button>
+      <button id="choice-join" class="btn w-full bg-mint text-ink rounded-2xl py-4 font-semibold text-base mb-3 min-tap">Einer Insel beitreten</button>
+      <div id="join-area" class="${S.ui.joinOpen ? '' : 'hidden'} mt-2">
+        <label class="block text-xs font-semibold text-ink/70 mb-1" for="join-code">Partner-Code eingeben</label>
+        <input id="join-code" class="w-full rounded-xl border border-cream px-3 py-3 font-mono text-base mb-2 uppercase" placeholder="z. B. KIRA92" maxlength="8" autocapitalize="characters" autocomplete="off"/>
+        <div id="join-err" class="text-xs text-red-500 mb-2 hidden"></div>
+        <button id="do-join" class="btn w-full bg-clay text-white rounded-xl py-3 font-semibold text-base min-tap" ${S.ui.busy ? 'disabled' : ''}>Insel beitreten</button>
+      </div>
+      <button id="choice-logout" class="btn w-full bg-white border border-cream rounded-xl py-3 text-sm font-semibold mt-2 min-tap">Abmelden</button>
+    </div>
+  </div>`;
+}
+function partnerStatusLabel() {
+  if (S.partnerOnline) return { txt: 'Live verbunden', dot: '#48c07a' };
+  if (S.partner) return { txt: 'Zuletzt ' + ago(S.partner.lastActiveAt), dot: '#c9b79c' };
+  return { txt: 'Nur du hier', dot: '#c9b79c' };
+}
+function renderWorld() {
+  const place = currentPlace();
+  const mem = S.world.memory.filter(m => !m.deletedAt).slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const myName = S.me ? S.me.displayName : 'Du';
+  const st = partnerStatusLabel();
+  const partnerTxt = S.partner ? esc(S.partner.displayName) : 'Solo-Insel';
+  return `
+  <div style="position:relative">
+    <div class="float-top" style="display:flex;align-items:flex-start;gap:8px;max-width:52rem;margin:0 auto">
+      <div class="glass profile-chip" style="flex:0 1 auto;min-width:0">
+        <div class="avatar-stack">
+          ${avatarHTML('me', 36)}
+          ${S.partner ? `<span class="partner">${avatarHTML('partner', 36)}</span>` : ''}
+        </div>
+        <div class="chip-title" style="padding-left:${S.partner ? '16px' : '0'}">
+          <div class="nm">${esc(S.world.name)}</div>
+          <div class="mt">
+            <span class="dot" style="background:${st.dot}"></span>
+            <span style="overflow:hidden;text-overflow:ellipsis">${partnerTxt}</span>
+            <span class="opt" style="opacity:.4">·</span>
+            <span class="opt" style="overflow:hidden;text-overflow:ellipsis">${st.txt}</span>
+          </div>
+        </div>
+      </div>
+      <div class="glass time-chip" title="Berliner Zeit" style="flex:none">${placeLabel(place)}</div>
+      <div style="flex:1"></div>
+      <button id="btn-sync" class="glass icon-pill" aria-label="Insel-Code teilen" title="Insel-Code teilen">🔗</button>
+      <button id="btn-settings" class="glass icon-pill" aria-label="Einstellungen" title="Einstellungen">⚙</button>
+    </div>
+
+    <div style="position:fixed;left:0;right:0;bottom:calc(var(--sab) + 12px);z-index:25;pointer-events:none;padding-left:calc(var(--sal) + 14px);padding-right:calc(var(--sar) + 14px)">
+      <div class="max-w-3xl mx-auto flex justify-between items-end" style="pointer-events:none">
+        <button id="btn-wave" class="glass btn rounded-full min-tap" title="Ich denk an dich" aria-label="Herz senden" style="pointer-events:auto;width:56px;height:56px;font-size:22px">💗</button>
+        <button id="btn-add" class="btn rounded-full bg-clay text-white font-semibold shadow-lg px-5 h-14 text-base min-tap" aria-label="Erinnerung hinzufügen" style="pointer-events:auto;box-shadow:0 10px 24px -8px rgba(224,120,86,.7)">+ Erinnerung</button>
+      </div>
+    </div>
+
+    <div id="sheet-backdrop" class="sheet-backdrop"></div>
+    <div id="sheet" class="sheet">
+      <div id="sheet-handle" class="sheet-handle" role="button" tabindex="0" aria-label="Erinnerungen ein- oder ausklappen">
+        <div class="sheet-pill"></div>
+        <span class="text-xs text-ink/60">${mem.length} ${mem.length === 1 ? 'Erinnerung' : 'Erinnerungen'}</span>
+        <div class="sheet-pill"></div>
+      </div>
+      <div id="sheet-body" class="sheet-body" style="max-height:62vh">
+        <div class="flex items-center justify-between text-xs text-ink/50 mb-2 px-1">
+          <span>Drehen · tippe ein Gebäude</span>
+          <span>Zum Schließen nach unten ziehen</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          ${mem.slice(0, 12).map(m => `<button data-open="${m.id}" class="btn card rounded-2xl p-3 text-left fade-in min-tap">
+            <div class="flex items-center gap-2 mb-1"><span class="text-lg">${esc(m.mood || (CATS[m.category] ? CATS[m.category].emoji : '') || '')}</span><span class="text-xs text-ink/50 truncate">${esc(CATS[m.category] ? CATS[m.category].short : 'Erinnerung')}</span></div>
+            <div class="text-sm font-medium truncate">${esc(m.title)}</div>
+            <div class="flex items-center gap-1 mt-1 text-[11px] text-ink/40">
+              ${avatarHTML(m.author === 'partner' ? 'partner' : 'me', 16)}<span class="truncate">${m.author === 'partner' ? (S.partner ? esc(S.partner.displayName) : 'Partner') : esc(myName)} · ${esc(m.date || '')}</span>
+            </div>
+          </button>`).join('') || '<div class="col-span-full text-sm text-ink/40 text-center py-8">Hier wartet noch Platz auf eure erste gemeinsame Erinnerung.</div>'}
+        </div>
+      </div>
+    </div>
+    ${S.ui.drawer ? renderDrawer() : ''}
+    ${S.ui.editing ? renderEditModal() : ''}
+    ${S.ui.syncOpen ? renderSyncModal() : ''}
+    ${S.ui.settings ? renderSettingsModal() : ''}
+  </div>`;
+}
+function renderDrawer() {
+  const m = S.world.memory.find(x => x.id === S.ui.drawer);
+  if (!m) return '';
+  const trips = S.world.memory.filter(x => x.category === 'trip' || x.category === 'museum').length;
+  return `<div class="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" style="pointer-events:auto">
+    <div class="absolute inset-0 bg-ink/30" data-close-drawer></div>
+    <div class="relative w-full max-w-sm h-full bg-cream shadow-2xl modal-scroll fade-in" style="padding-top:var(--sat);padding-bottom:var(--sab);padding-right:var(--sar)">
+      <div class="sticky top-0 bg-cream/95 backdrop-blur px-4 py-3 flex items-center justify-between border-b border-cream">
+        <span class="text-xs font-semibold text-ink/60">Erinnerung</span>
+        <button data-close-drawer class="btn w-11 h-11 rounded-full bg-white text-ink min-tap" aria-label="Schließen">✕</button>
+      </div>
+      <div class="p-5">
+        <div class="text-3xl mb-2">${esc(m.mood || '')}</div>
+        <h2 class="font-serif text-xl mb-1 break-words">${esc(m.title)}</h2>
+        <div class="flex items-center gap-2 text-xs text-ink/50 mb-4">${avatarHTML(m.author === 'partner' ? 'partner' : 'me', 20)}<span class="truncate">${esc(CATS[m.category] ? CATS[m.category].label : '')} · ${esc(m.date || '')}</span></div>
+        ${m.photo ? `<img src="${esc(m.photo)}" alt="" class="rounded-2xl w-full mb-4 object-cover max-h-64"/>` : ''}
+        <p class="text-sm leading-relaxed text-ink/80 whitespace-pre-wrap mb-6 break-words">${esc(m.note || 'Noch keine Notiz – aber die kommt sicher bald.')}</p>
+        <div class="grid grid-cols-2 gap-2 mb-6">
+          <div class="card rounded-xl p-3"><div class="text-xs text-ink/50">Reisen & Ausflüge</div><div class="text-lg font-semibold">${trips}</div></div>
+          <div class="card rounded-xl p-3"><div class="text-xs text-ink/50">Notizen</div><div class="text-lg font-semibold">${S.world.memory.filter(x => x.note).length}</div></div>
+        </div>
+        <div class="flex gap-2">
+          <button data-edit="${m.id}" class="btn flex-1 bg-ink text-white rounded-xl py-3 text-sm font-semibold min-tap">Bearbeiten</button>
+          <button data-del="${m.id}" class="btn flex-1 bg-red-50 text-red-500 rounded-xl py-3 text-sm font-semibold min-tap">Löschen</button>
+        </div>
+        <div class="text-[11px] text-ink/40 mt-3 text-center">Zuletzt geändert ${esc(ago(m.updatedAt))}</div>
+      </div>
+    </div>
+  </div>`;
+}
+function renderEditModal() {
+  const e = S.ui.editing;
+  const m = e.id ? S.world.memory.find(x => x.id === e.id) : { title: '', category: e.category || 'coffee', date: new Date().toISOString().slice(0, 10), note: '', mood: '', photo: null };
+  if (!m) return '';
+  const curCat = e.category || m.category || 'coffee';
+  return `<div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" style="pointer-events:auto">
+    <div class="absolute inset-0 bg-ink/40" data-close-edit></div>
+    <div class="relative bg-cream w-full max-w-md rounded-t-3xl sm:rounded-3xl fade-in modal-sheet modal-scroll">
+      <div class="sticky top-0 bg-cream/95 backdrop-blur px-5 py-3 flex items-center justify-between border-b border-cream" style="padding-top:calc(var(--sat) + 0.5rem)">
+        <h2 class="font-serif text-lg">${e.id ? 'Erinnerung bearbeiten' : 'Eine neue Erinnerung'}</h2>
+        <button data-close-edit class="btn w-11 h-11 rounded-full bg-white min-tap" aria-label="Schließen">✕</button>
+      </div>
+      <div class="p-5 space-y-3 pb-8" style="padding-bottom:calc(var(--sab) + 2rem)">
+        <div>
+          <label class="block text-xs font-semibold text-ink/70 mb-1" for="e-title">Titel</label>
+          <input id="e-title" value="${esc(m.title)}" maxlength="60" class="w-full rounded-xl border border-cream px-3 py-3" placeholder="Wie soll dieser Moment heißen?"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink/70 mb-1">Kategorie</label>
+          <div class="grid grid-cols-2 gap-1.5">
+            ${CAT_KEYS.map(k => `<button data-cat="${k}" class="btn text-[12px] px-2 py-3 rounded-xl border ${curCat === k ? 'bg-ink text-white border-ink' : 'bg-white border-cream text-ink'} text-left min-tap">${CATS[k].emoji} ${CATS[k].short}</button>`).join('')}
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-ink/70 mb-1" for="e-date">Datum</label>
+            <input id="e-date" type="date" value="${esc(m.date || '')}" class="w-full rounded-xl border border-cream px-3 py-3"/>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-ink/70 mb-1" for="e-mood">Stimmung</label>
+            <input id="e-mood" value="${esc(m.mood || '')}" maxlength="2" class="w-full rounded-xl border border-cream px-3 py-3 text-center text-lg" placeholder="☕"/>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink/70 mb-1" for="e-note">Notiz</label>
+          <textarea id="e-note" rows="3" maxlength="300" class="w-full rounded-xl border border-cream px-3 py-3" placeholder="Was möchtest du nie vergessen?">${esc(m.note || '')}</textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink/70 mb-1" for="e-photo">Foto <span class="font-normal text-ink/40">(optional)</span></label>
+          <input id="e-photo" type="file" accept="image/*" class="w-full text-sm"/>
+          <div id="e-photo-prev" class="mt-2">${m.photo ? `<img src="${esc(m.photo)}" alt="" class="rounded-xl max-h-40 object-cover"/>` : ''}</div>
+        </div>
+        <button id="e-save" class="btn w-full bg-clay text-white rounded-xl py-3.5 font-semibold min-tap" ${S.ui.busy ? 'disabled' : ''}>${S.ui.busy ? 'Speichern …' : (e.id ? 'Änderungen speichern' : 'Auf der Insel aufstellen')}</button>
+      </div>
+    </div>
+  </div>`;
+}
+function renderSyncModal() {
+  const code = S.island ? S.island.code : (S.me && S.me.code ? S.me.code : '——');
+  return `<div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" style="pointer-events:auto">
+    <div class="absolute inset-0 bg-ink/40" data-close-sync></div>
+    <div class="relative bg-cream w-full max-w-md rounded-t-3xl sm:rounded-3xl fade-in modal-sheet modal-scroll">
+      <div class="sticky top-0 bg-cream/95 backdrop-blur px-5 py-3 flex items-center justify-between border-b border-cream" style="padding-top:calc(var(--sat) + 0.5rem)">
+        <h2 class="font-serif text-lg">Insel-Code</h2>
+        <button data-close-sync class="btn w-11 h-11 rounded-full bg-white min-tap" aria-label="Schließen">✕</button>
+      </div>
+      <div class="px-5 pt-3" style="padding-bottom:calc(var(--sab) + 2rem)">
+        <div class="card rounded-2xl p-4 mb-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs text-ink/50">Euer Insel-Code</div>
+              <div class="font-mono text-2xl font-semibold tracking-widest">${esc(code)}</div>
+            </div>
+            <button id="copy-code" class="btn text-xs px-3 py-2 rounded-lg bg-mint min-tap">Kopieren</button>
+          </div>
+          <div class="text-[11px] text-ink/60 mt-2">Schick diesen Code deinem Partner. Er kann damit beitreten und sieht alles live.</div>
+        </div>
+        <div class="card rounded-2xl p-4 mb-3">
+          <div class="flex items-center justify-between">
+            <div class="text-sm font-semibold">Partner-Präsenz testen</div>
+            <button id="toggle-partner" class="btn text-xs px-3 py-2 rounded-lg ${S.partnerOnline ? 'bg-mint' : 'bg-sky'} min-tap">${S.partnerOnline ? 'Online' : 'Offline'}</button>
+          </div>
+          <div class="text-[11px] text-ink/50 mt-2">So siehst du, wie dein Partner über die Insel läuft.</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+function renderSettingsModal() {
+  return `<div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" style="pointer-events:auto">
+    <div class="absolute inset-0 bg-ink/40" data-close-settings></div>
+    <div class="relative bg-cream w-full max-w-md rounded-t-3xl sm:rounded-3xl fade-in modal-sheet modal-scroll">
+      <div class="sticky top-0 bg-cream/95 backdrop-blur px-5 py-3 flex items-center justify-between border-b border-cream" style="padding-top:calc(var(--sat) + 0.5rem)">
+        <h2 class="font-serif text-lg">Einstellungen</h2>
+        <button data-close-settings class="btn w-11 h-11 rounded-full bg-white min-tap" aria-label="Schließen">✕</button>
+      </div>
+      <div class="p-5 space-y-4" style="padding-bottom:calc(var(--sab) + 2rem)">
+        <div class="card rounded-2xl p-4 space-y-2">
+          <div class="text-sm font-semibold">Dein Profil</div>
+          <div class="flex items-center gap-3">
+            <div>${avatarHTML('me', 52)}</div>
+            <div class="flex-1">
+              <label class="btn inline-block bg-white border border-cream rounded-xl px-3 py-2.5 text-xs font-semibold cursor-pointer min-tap">Foto hochladen
+                <input id="profile-photo" type="file" accept="image/*" class="hidden"/>
+              </label>
+              ${S.profile.photo ? '<button id="profile-clear" class="btn text-xs px-3 py-2.5 rounded-lg bg-red-50 text-red-500 ml-1 min-tap">Entfernen</button>' : ''}
+            </div>
+          </div>
+          <div class="text-[11px] text-ink/50">Oder wähle ein Insel-Maskottchen</div>
+          <div id="avatar-picker" class="grid grid-cols-10 gap-1">
+            ${AVATARS.map(a => `<button type="button" data-avatar="${a}" class="btn text-lg rounded-lg py-1 min-tap ${S.profile.avatar === a && !S.profile.photo ? 'bg-peach' : 'bg-white'}" aria-pressed="${S.profile.avatar === a && !S.profile.photo}" aria-label="Avatar ${a}">${a}</button>`).join('')}
+          </div>
+        </div>
+        <div class="card rounded-2xl p-4 space-y-2">
+          <div class="text-sm font-semibold">Name der Insel</div>
+          <input id="s-island" value="${esc(S.world.name)}" maxlength="40" class="w-full rounded-xl border border-cream px-3 py-3" aria-label="Name der Insel"/>
+          <button id="save-island" class="btn w-full bg-ink text-white rounded-xl py-3 text-sm font-semibold min-tap">Umbenennen</button>
+        </div>
+        <div class="card rounded-2xl p-4 space-y-2">
+          <div class="text-sm font-semibold text-red-500">Gefahrenzone</div>
+          <button id="delete-island" class="btn w-full bg-red-500 text-white rounded-xl py-3 text-sm font-semibold mt-2 min-tap">Insel löschen</button>
+          <button id="logout-btn" class="btn w-full bg-white border border-cream rounded-xl py-3 text-sm font-semibold mt-2 min-tap">Abmelden</button>
+        </div>
+        <div class="text-center text-[11px] text-ink/40 pt-1">Unsere kleine Welt · sicher in der Cloud · mit ♥ gemacht</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function compressImage(file, maxSize, cb) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        let w = img.width, h = img.height;
+        const s = Math.min(1, maxSize / Math.max(w, h));
+        w = Math.max(1, Math.round(w * s)); h = Math.max(1, Math.round(h * s));
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        let out = null;
+        try { out = canvas.toDataURL('image/webp', 0.8); } catch (e) {}
+        if (!out || out.indexOf('data:image/webp') !== 0) out = canvas.toDataURL('image/jpeg', 0.82);
+        cb(out);
+      } catch (e) { cb(null); }
+    };
+    img.onerror = () => cb(null);
+    img.src = String(reader.result);
+  };
+  reader.onerror = () => cb(null);
+  reader.readAsDataURL(file);
+}
+
+/* ===== Avatar picker bindings (avoid re-render to keep focus) ===== */
+function bindAvatarPicker() {
+  const picker = $('#avatar-picker');
+  if (!picker || picker.__bound) return;
+  picker.__bound = true;
+  picker.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-avatar]');
+    if (!b) return;
+    Actions.pickAvatar(b.dataset.avatar);
+  });
+}
+
+/* ===== Bottom sheet drag logic ===== */
+function bindSheet() {
+  const sheet = $('#sheet'), handle = $('#sheet-handle'), backdrop = $('#sheet-backdrop');
+  if (!sheet || !handle) return;
+  if (S.ui.sheetOpen) { sheet.classList.add('open'); if (backdrop) backdrop.classList.add('show'); }
+  else { sheet.classList.remove('open'); if (backdrop) backdrop.classList.remove('show'); }
+  handle.onclick = () => { S.ui.sheetOpen = !S.ui.sheetOpen; render(); };
+  handle.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); S.ui.sheetOpen = !S.ui.sheetOpen; render(); } };
+  if (backdrop) backdrop.onclick = () => { S.ui.sheetOpen = false; render(); };
+  let startY = 0, moved = 0;
+  handle.addEventListener('touchstart', (e) => { startY = e.touches[0].clientY; moved = 0; }, { passive: true });
+  handle.addEventListener('touchmove', (e) => { moved = e.touches[0].clientY - startY; }, { passive: true });
+  handle.addEventListener('touchend', () => {
+    if (moved < -30) { S.ui.sheetOpen = true; render(); }
+    else if (moved > 30) { S.ui.sheetOpen = false; render(); }
+  });
+}
+
+function showFieldError(id, msg) {
+  const el = $(id);
+  if (!el) return;
+  if (msg) { el.textContent = msg; el.classList.remove('hidden'); }
+  else { el.textContent = ''; el.classList.add('hidden'); }
+}
+
+/* ============ ACTIONS ============ */
+const Actions = {
+  async init() {
+    if (S.ready) return;
+    S.ready = true;
+    S.ui.screen = 'loading';
+    S.status = { kind: '', text: 'Insel wird vorbereitet …' };
+    render();
+
+    // Always wait for the real store, even if the stub is present.
+    const store = await waitForStore(15000);
+    if (!store) {
+      S.ui.screen = 'auth';
+      setBanner('err', 'Cloud nicht erreichbar – bitte Internet prüfen.');
+      render();
+      return;
+    }
+    setBanner('', '');
+
+    let ok = false;
+    try { ok = await store.init(); }
+    catch (e) { console.warn('store.init threw', e); ok = false; }
+    S.firebaseOk = !!ok;
+    if (!ok) {
+      S.ui.screen = 'auth';
+      setBanner('err', 'Cloud-Verbindung fehlgeschlagen – bitte Internet prüfen.');
+      render();
+      return;
+    }
+    let session = null;
+    try { session = await store.restoreSession(); }
+    catch (e) { console.warn('restoreSession threw', e); session = null; }
+    if (session) { await Actions.enterWorld(session); }
+    else { S.ui.screen = 'auth'; render(); }
+  },
+
+  subscribeIsland(store, islandId) {
+    store.subscribe(islandId, {
+      onMemories: (mem) => { S.world.memory = mem; if (S.ui.screen === 'world') { rebuildBuildings(); render(); } },
+      onIsland: (isl) => { if (isl) { S.island = isl; S.world.name = isl.name || S.world.name; if (S.ui.screen === 'world') render(); } },
+      onPartner: (p) => {
+        S.partner = p;
+        S.partnerOnline = !!p;
+        if (sc && sc.setPartner) sc.setPartner(p);
+        if (S.ui.screen === 'world') render();
+      },
+    });
+  },
+
+  async enterWorld(sess) {
+    const store = getStore();
+    S.me = sess.me || null;
+    S.profile.avatar = (sess.me && sess.me.avatarEmoji) || '🦊';
+    S.profile.photo = (sess.me && sess.me.avatarUrl) || null;
+    if (sess.island) {
+      S.island = sess.island;
+      S.world.name = sess.island.name || 'Unsere kleine Welt';
+      S.ui.screen = 'world';
+      render();
+      startScene();
+      if (store) Actions.subscribeIsland(store, sess.island.id);
+    } else {
+      S.ui.screen = 'choice'; render();
+    }
+  },
+
+  setAuthTab(t) { S.ui.authTab = t; render(); },
+  setBusy(b) { S.ui.busy = b; },
+  pickAvatar(a) {
+    S.profile.avatar = a; S.profile.photo = null;
+    render();
+    const store = getStore();
+    if (S.me && store) store.updateProfile({ avatarEmoji: a, avatarUrl: null }).catch(() => {});
+  },
+  async createAccount() {
+    if (S.ui.busy) return;
+    const name = ($('#c-name') && $('#c-name').value || '').trim();
+    const pin = ($('#c-pin') && $('#c-pin').value || '').trim();
+    showFieldError('#c-err', '');
+    if (!name) { showFieldError('#c-err', 'Verrat uns doch kurz, wie du heißen möchtest.'); return; }
+    if (!/^\d{4,6}$/.test(pin)) { showFieldError('#c-err', 'Die PIN braucht 4 bis 6 Ziffern.'); return; }
+    const store = getStore();
+    if (!store) { showFieldError('#c-err', 'Cloud nicht erreichbar.'); return; }
+    S.ui.busy = true; render();
+    try {
+      const res = await store.register(name, pin, { avatarEmoji: S.profile.avatar, avatarUrl: S.profile.photo });
+      S.ui.busy = false;
+      await Actions.enterWorld(res);
+    } catch (err) {
+      S.ui.busy = false; render();
+      const code = err && err.code ? err.code : '';
+      let msg = 'Das hat leider nicht geklappt. Bitte nochmal versuchen.';
+      if (code === 'NAME_TAKEN' || (err && /exists|already|email-already/i.test(String(err.message || '')))) msg = 'Dieser Name ist bereits vergeben.';
+      showFieldError('#c-err', msg);
+    }
+  },
+  async signIn() {
+    if (S.ui.busy) return;
+    const name = ($('#s-name') && $('#s-name').value || '').trim();
+    const pin = ($('#s-pin') && $('#s-pin').value || '').trim();
+    showFieldError('#s-err', '');
+    if (!name) { showFieldError('#s-err', 'Bitte gib deinen Namen ein.'); return; }
+    if (!pin) { showFieldError('#s-err', 'Bitte gib deine PIN ein.'); return; }
+    const store = getStore();
+    if (!store) { showFieldError('#s-err', 'Cloud nicht erreichbar.'); return; }
+    S.ui.busy = true; render();
+    try {
+      const res = await store.login(name, pin);
+      S.ui.busy = false;
+      await Actions.enterWorld(res);
+    } catch (err) {
+      S.ui.busy = false; render();
+      const code = err && err.code ? err.code : '';
+      let msg = 'Das hat leider nicht gepasst. Versuch es nochmal.';
+      if (code === 'NOT_FOUND') msg = 'Name nicht gefunden.';
+      else if (code === 'WRONG_PIN') msg = 'PIN ist falsch.';
+      showFieldError('#s-err', msg);
+    }
+  },
+  async demo() {
+    S.me = null; S.island = null;
+    S.world = { name: 'Unsere kleine Welt', memory: demoSeed() };
+    S.ui.screen = 'world'; S.ui.sheetOpen = false; render(); startScene();
+  },
+  async chooseNewIsland() {
+    if (S.ui.busy) return;
+    const store = getStore();
+    if (!store) { setBanner('err', 'Cloud nicht erreichbar.'); return; }
+    S.ui.busy = true; render();
+    try {
+      const isl = await store.createIsland(S.world.name || 'Unsere kleine Welt');
+      S.island = isl; S.ui.busy = false; S.ui.screen = 'world'; render(); startScene();
+      Actions.subscribeIsland(store, isl.id);
+    } catch (err) {
+      S.ui.busy = false; render();
+      setBanner('err', 'Insel konnte nicht erstellt werden. Bitte erneut versuchen.');
+    }
+  },
+  chooseJoinIsland() { S.ui.joinOpen = true; render(); const el = $('#join-code'); if (el) el.focus(); },
+  async doJoinIsland() {
+    if (S.ui.busy) return;
+    const inp = $('#join-code');
+    const raw = (inp && inp.value || '').trim().toUpperCase().replace(/\s+/g, '');
+    showFieldError('#join-err', '');
+    if (!/^[A-Z0-9]{6}$/.test(raw)) { showFieldError('#join-err', 'Bitte gib einen 6-stelligen Code ein.'); return; }
+    const store = getStore();
+    if (!store) { showFieldError('#join-err', 'Cloud nicht erreichbar.'); return; }
+    S.ui.busy = true; render();
+    try {
+      const isl = await store.joinIsland(raw);
+      S.island = isl; S.ui.busy = false; S.ui.screen = 'world'; S.ui.sheetOpen = false; render(); startScene();
+      Actions.subscribeIsland(store, isl.id);
+    } catch (err) {
+      S.ui.busy = false; render();
+      const code = err && err.code ? err.code : '';
+      let msg = 'Dem Beitreten hat nicht geklappt. Bitte nochmal versuchen.';
+      if (code === 'NOT_FOUND') msg = 'Dieser Insel-Code wurde nicht gefunden.';
+      else if (code === 'FULL') msg = 'Diese Insel ist schon voll (max. 2 Personen).';
+      showFieldError('#join-err', msg);
+    }
+  },
+  async logout() {
+    const store = getStore();
+    try { if (store) await store.logout(); } catch (e) {}
+    if (store && store.unsubscribe) store.unsubscribe();
+    S.me = null; S.island = null; S.partner = null; S.partnerOnline = false;
+    S.world = { name: 'Unsere kleine Welt', memory: [] };
+    S.ui.screen = 'auth'; S.ui.authTab = 'signin'; S.ui.settings = false; S.ui.sheetOpen = false;
+    S.profile = { avatar: '🦊', photo: null };
+    if (sc && sc.setPartner) sc.setPartner(null);
+    render();
+  },
+  addMemory(cat) { S.ui.editing = { id: null, category: cat || 'coffee' }; render(); },
+  editMemory(id) { S.ui.editing = { id }; S.ui.drawer = null; render(); },
+  async deleteMemory(id) {
+    const m = S.world.memory.find(x => x.id === id); if (!m) return;
+    S.ui.drawer = null;
+    const store = getStore();
+    try {
+      if (S.island && store) await store.deleteMemory(S.island.id, id);
+      else S.world.memory = S.world.memory.filter(x => x.id !== id);
+    } catch (e) { S.world.memory = S.world.memory.filter(x => x.id !== id); }
+    render(); rebuildBuildings();
+  },
+  openMemory(id) { if (S.ui.editing) return; S.ui.drawer = id; render(); },
+  closeDrawer() { S.ui.drawer = null; render(); },
+  closeEdit() { S.ui.editing = null; render(); },
+  setCat(k) { if (S.ui.editing) { S.ui.editing.category = k; render(); } },
+  async saveEdit() {
+    if (S.ui.busy) return;
+    const e = S.ui.editing; if (!e) return;
+    const title = ($('#e-title') && $('#e-title').value || '').trim();
+    if (!title) { if ($('#e-title')) $('#e-title').focus(); return; }
+    const date = ($('#e-date') && $('#e-date').value) || '';
+    const mood = ($('#e-mood') && $('#e-mood').value || '').trim() || (CATS[e.category] ? CATS[e.category].emoji : '');
+    const note = ($('#e-note') && $('#e-note').value || '').trim();
+    const prevImg = $('#e-photo-prev') && $('#e-photo-prev').querySelector('img');
+    let photo = prevImg && prevImg.src && prevImg.src.indexOf('data:') === 0 ? prevImg.src : null;
+    const old = e.id ? S.world.memory.find(x => x.id === e.id) : null;
+    if (!photo && old) photo = old.photo || null;
+    const id = e.id || ('mem_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+    const obj = {
+      id, title, category: e.category || 'coffee',
+      date: date || new Date().toISOString().slice(0, 10),
+      mood, note, photo,
+      author: old && old.author ? old.author : 'me',
+      updatedAt: now()
+    };
+    const store = getStore();
+    S.ui.busy = true; render();
+    try {
+      if (S.island && store) {
+        await store.saveMemory(S.island.id, obj, S.me ? S.me.displayName : 'Du');
+      } else {
+        if (e.id) {
+          const idx = S.world.memory.findIndex(x => x.id === e.id);
+          if (idx >= 0) S.world.memory[idx] = Object.assign({}, S.world.memory[idx], obj);
+          else S.world.memory.push(obj);
+        } else S.world.memory.push(obj);
+      }
+      S.ui.busy = false; S.ui.editing = null; render(); rebuildBuildings();
+      if (!e.id) { setTimeout(() => popInBuilding(id), 80); if (sc && sc.burstHearts) sc.burstHearts(); }
+    } catch (err) {
+      S.ui.busy = false; render();
+      setBanner('err', 'Speichern fehlgeschlagen – bitte nochmal versuchen.');
+    }
+  },
+  openSync() { S.ui.syncOpen = true; render(); },
+  closeSync() { S.ui.syncOpen = false; render(); },
+  openSettings() { S.ui.settings = true; render(); },
+  closeSettings() { S.ui.settings = false; render(); },
+  togglePartner() {
+    S.partnerOnline = !S.partnerOnline;
+    if (!S.partner) S.partner = { displayName: 'Robin', avatarEmoji: '🐰', avatarUrl: null, lastActiveAt: now() };
+    S.partner.lastActiveAt = now();
+    if (sc && sc.setPartner) sc.setPartner(S.partnerOnline ? S.partner : null);
+    render();
+  },
+  copyText(text, btnEl) {
+    const done = () => { if (btnEl) { const t = btnEl.textContent; btnEl.textContent = 'Kopiert ✓'; setTimeout(() => btnEl.textContent = t, 1200); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done).catch(() => { fallbackCopy(text); done(); }); }
+    else { fallbackCopy(text); done(); }
+  },
+  async saveIsland() {
+    const v = ($('#s-island') && $('#s-island').value || '').trim() || 'Unsere kleine Welt';
+    S.world.name = v;
+    const store = getStore();
+    if (S.island && store) { try { await store.renameIsland(S.island.id, v); } catch (e) {} }
+    render();
+  },
+  async deleteIsland() {
+    const btn = $('#delete-island');
+    if (btn && btn.dataset.armed !== '1') {
+      btn.dataset.armed = '1';
+      btn.textContent = 'Wirklich dauerhaft löschen? Nochmal tippen.';
+      return;
+    }
+    const store = getStore();
+    if (store && store.unsubscribe) store.unsubscribe();
+    if (S.island && store) {
+      try { await store.deleteIsland(S.island.id); } catch (e) { setBanner('err', 'Insel konnte nicht gelöscht werden.'); }
+    }
+    S.island = null; S.partner = null; S.partnerOnline = false;
+    S.world = { name: 'Unsere kleine Welt', memory: [] };
+    S.ui.drawer = null; S.ui.editing = null; S.ui.settings = false; S.ui.sheetOpen = false;
+    S.ui.screen = 'choice';
+    render();
+    if (sc && sc.rebuildBuildings) sc.rebuildBuildings([]);
+    if (sc && sc.setPartner) sc.setPartner(null);
+  },
+  wave() { if (sc && sc.burstHearts) sc.burstHearts(); },
+  async setProfilePhoto(data) {
+    S.profile.photo = data;
+    render();
+    const store = getStore();
+    if (S.me && store) { try { await store.updateProfile({ avatarUrl: data, avatarEmoji: S.profile.avatar }); } catch (e) {} }
+  },
+};
+
+/* ============ scene boot ============ */
+function startScene() {
+  if (!sc && window.__createScene) {
+    try { sc = window.__createScene({ onPick: (id) => Actions.openMemory(id), getMemories: () => S.world.memory }); }
+    catch (err) { console.error('Szenenfehler', err); sc = null; }
+  }
+  if (sc) {
+    if (sc.rebuildBuildings) sc.rebuildBuildings(S.world.memory);
+    if (sc.setPartner) sc.setPartner(S.partnerOnline && S.partner ? S.partner : null);
+  }
+}
+function rebuildBuildings() { if (sc && sc.rebuildBuildings) sc.rebuildBuildings(S.world.memory); }
+function popInBuilding(id) { if (sc && sc.popIn) sc.popIn(id); }
+
+setInterval(() => {
+  if (sc && sc.refreshDayPhase) sc.refreshDayPhase();
+  if (S.ui.screen === 'world' && !S.ui.drawer && !S.ui.editing && !S.ui.syncOpen && !S.ui.settings) {
+    const chip = document.querySelector('.time-chip');
+    if (chip) chip.textContent = placeLabel(currentPlace());
+  }
+}, 30000);
+
+/* ============ EVENT WIRING ============ */
+document.addEventListener('click', (e) => {
+  const t = e.target; if (!(t instanceof Element)) return;
+  const tab = t.closest('[data-tab]'); if (tab) { Actions.setAuthTab(tab.dataset.tab); return; }
+  if (t.closest('#do-create')) { Actions.createAccount(); return; }
+  if (t.closest('#do-signin')) { Actions.signIn(); return; }
+  if (t.closest('#do-demo')) { Actions.demo(); return; }
+  if (t.closest('#choice-new')) { Actions.chooseNewIsland(); return; }
+  if (t.closest('#choice-join')) { Actions.chooseJoinIsland(); return; }
+  if (t.closest('#do-join')) { Actions.doJoinIsland(); return; }
+  if (t.closest('#choice-logout')) { Actions.logout(); return; }
+  const cat = t.closest('[data-cat]'); if (cat && S.ui.editing) { Actions.setCat(cat.dataset.cat); return; }
+  const open = t.closest('[data-open]'); if (open) { Actions.openMemory(open.dataset.open); return; }
+  const edit = t.closest('[data-edit]'); if (edit) { Actions.editMemory(edit.dataset.edit); return; }
+  const del = t.closest('[data-del]'); if (del) { Actions.deleteMemory(del.dataset.del); return; }
+  if (t.closest('[data-close-drawer]')) { Actions.closeDrawer(); return; }
+  if (t.closest('[data-close-edit]')) { Actions.closeEdit(); return; }
+  if (t.closest('[data-close-sync]')) { Actions.closeSync(); return; }
+  if (t.closest('[data-close-settings]')) { Actions.closeSettings(); return; }
+  if (t.closest('#btn-add')) { Actions.addMemory(null); return; }
+  if (t.closest('#btn-sync')) { Actions.openSync(); return; }
+  if (t.closest('#btn-settings')) { Actions.openSettings(); return; }
+  if (t.closest('#btn-wave')) { Actions.wave(); return; }
+  if (t.closest('#e-save')) { Actions.saveEdit(); return; }
+  if (t.closest('#save-island')) { Actions.saveIsland(); return; }
+  if (t.closest('#delete-island')) { Actions.deleteIsland(); return; }
+  if (t.closest('#logout-btn')) { Actions.logout(); return; }
+  if (t.closest('#toggle-partner')) { Actions.togglePartner(); return; }
+  if (t.closest('#profile-clear')) { Actions.setProfilePhoto(null); return; }
+  if (t.closest('#copy-code')) { const code = S.island ? S.island.code : (S.me && S.me.code ? S.me.code : ''); Actions.copyText(code, t.closest('#copy-code')); return; }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const t = e.target;
+    if (t && t.id === 'c-name') { if ($('#c-pin')) $('#c-pin').focus(); return; }
+    if (t && t.id === 'c-pin') { Actions.createAccount(); return; }
+    if (t && t.id === 's-name') { if ($('#s-pin')) $('#s-pin').focus(); return; }
+    if (t && t.id === 's-pin') { Actions.signIn(); return; }
+    if (t && t.id === 'e-title') { if ($('#e-note')) $('#e-note').focus(); return; }
+    if (t && t.id === 'join-code') { Actions.doJoinIsland(); return; }
+  }
+  if (e.key === 'Escape') {
+    if (S.ui.settings) { Actions.closeSettings(); return; }
+    if (S.ui.syncOpen) { Actions.closeSync(); return; }
+    if (S.ui.editing) { Actions.closeEdit(); return; }
+    if (S.ui.drawer) { Actions.closeDrawer(); return; }
+    if (S.ui.sheetOpen) { S.ui.sheetOpen = false; render(); return; }
+  }
+});
+
+document.addEventListener('change', (e) => {
+  const target = e.target; if (!(target instanceof Element)) return;
+  if (target.id === 'e-photo') {
+    const file = target.files && target.files[0];
+    const prev = $('#e-photo-prev'); if (!prev) return;
+    if (!file) { prev.innerHTML = ''; return; }
+    if (file.size > 8 * 1024 * 1024) { prev.innerHTML = '<div class="text-xs text-red-500">Das Bild ist leider zu groß (max. 8 MB).</div>'; target.value = ''; return; }
+    compressImage(file, 900, (data) => {
+      prev.innerHTML = data ? '<img src="' + data + '" alt="" class="rounded-xl max-h-40 object-cover"/>' : '<div class="text-xs text-red-500">Das Bild konnte nicht geladen werden.</div>';
+    });
+    return;
+  }
+  if (target.id === 'profile-photo') {
+    const file = target.files && target.files[0]; if (!file) return;
+    compressImage(file, 200, (data) => { if (data) Actions.setProfilePhoto(data); });
+    return;
+  }
+});
+
+function boot() { try { render(); Actions.init(); } catch (err) { console.error('Startfehler', err); } }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();
+</script>
+
+<!-- ============================================================
+     3D SCENE (module) – Three.js. Emits window.__createScene.
+     ============================================================ -->
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const wrap = document.getElementById('canvas-wrap');
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 900);
+const HOME_CAM = new THREE.Vector3(17.5, 14.5, 21.5);
+const HOME_TARGET = new THREE.Vector3(0, 1.0, 0);
+camera.position.copy(HOME_CAM);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+wrap.appendChild(renderer.domElement);
+
+/* ---------- Orbit (hand-rolled) ---------- */
+const orbit = {
+  target: HOME_TARGET.clone(),
+  radius: HOME_CAM.distanceTo(HOME_TARGET),
+  theta: Math.atan2(HOME_CAM.x, HOME_CAM.z),
+  phi: Math.acos((HOME_CAM.y - HOME_TARGET.y) / HOME_CAM.distanceTo(HOME_TARGET)),
+  minR: 14, maxR: 58,
+  minPhi: 0.5, maxPhi: 1.32,
+  minTheta: -1.2, maxTheta: 1.35,
+  dragging: false, lastX: 0, lastY: 0,
+};
+function applyOrbitToCamera(instant) {
+  orbit.phi = Math.min(orbit.maxPhi, Math.max(orbit.minPhi, orbit.phi));
+  orbit.theta = Math.min(orbit.maxTheta, Math.max(orbit.minTheta, orbit.theta));
+  orbit.radius = Math.min(orbit.maxR, Math.max(orbit.minR, orbit.radius));
+  const x = orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta);
+  const y = orbit.target.y + orbit.radius * Math.cos(orbit.phi);
+  const z = orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta);
+  if (instant) camera.position.set(x, y, z);
+  else camera.position.lerp(new THREE.Vector3(x, y, z), 0.15);
+  camera.lookAt(orbit.target);
+}
+applyOrbitToCamera(true);
+
+/* ---------- Sky ---------- */
+const skyGeo = new THREE.SphereGeometry(400, 32, 16);
+const skyMat = new THREE.ShaderMaterial({
+  uniforms: { topColor: { value: new THREE.Color(0x9ed7ff) }, bottomColor: { value: new THREE.Color(0xfff0d9) }, offset: { value: 20 }, exponent: { value: 0.9 } },
+  vertexShader: `varying vec3 vWorldPosition; void main(){ vec4 wp=modelMatrix*vec4(position,1.0); vWorldPosition=wp.xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);} `,
+  fragmentShader: `uniform vec3 topColor; uniform vec3 bottomColor; uniform float offset; uniform float exponent; varying vec3 vWorldPosition; void main(){ float h=normalize(vWorldPosition+vec3(0.0,offset,0.0)).y; float t=max(pow(max(h,0.0),exponent),0.0); gl_FragColor=vec4(mix(bottomColor,topColor,t),1.0);} `,
+  side: THREE.BackSide, depthWrite: false
+});
+const sky = new THREE.Mesh(skyGeo, skyMat); scene.add(sky);
+scene.fog = new THREE.Fog(0xd9eef7, 90, 340);
+
+/* ---------- Lights ---------- */
+const hemi = new THREE.HemisphereLight(0xdff1ff, 0xf7e7d0, 0.75); scene.add(hemi);
+const ambient = new THREE.AmbientLight(0xfff2e0, 0.28); scene.add(ambient);
+const sun = new THREE.DirectionalLight(0xfff2d6, 1.55);
+sun.position.set(22, 30, 14); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 160;
+sun.shadow.camera.left = -40; sun.shadow.camera.right = 40;
+sun.shadow.camera.top = 40; sun.shadow.camera.bottom = -40;
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0xffd9a0, 0.35); rim.position.set(-14, 10, -16); scene.add(rim);
+
+/* ---------- Stars ---------- */
+const starGeo = new THREE.BufferGeometry();
+const starCount = 520; const starPos = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount; i++) {
+  const r = 220 + Math.random() * 80; const th = Math.random() * Math.PI * 2; const ph = Math.acos(Math.random() * 0.9);
+  starPos[i * 3] = Math.sin(ph) * Math.cos(th) * r; starPos[i * 3 + 1] = Math.cos(ph) * r + 20; starPos[i * 3 + 2] = Math.sin(ph) * Math.sin(th) * r;
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.8, transparent: true, opacity: 0, depthWrite: false });
+const stars = new THREE.Points(starGeo, starMat); scene.add(stars);
+
+/* ---------- Helpers ---------- */
+const rand = (a, b) => a + Math.random() * (b - a);
+function mat(color, opts) {
+  opts = opts || {};
+  return new THREE.MeshStandardMaterial({
+    color, roughness: opts.roughness !== undefined ? opts.roughness : 0.85,
+    metalness: opts.metalness || 0, flatShading: !!opts.flatShading,
+    side: opts.side || THREE.FrontSide, transparent: !!opts.transparent, opacity: opts.opacity !== undefined ? opts.opacity : 1
+  });
+}
+
+/* ============================================================
+   TERRAIN
+   ============================================================ */
+const WATER_LEVEL = 0.0;
+const ISLAND_SCALE = 1.12;
+const island = new THREE.Group(); island.scale.setScalar(ISLAND_SCALE); scene.add(island);
+
+const COAST_TERMS = [
+  { amp: 0.85, freq: 2, phase: 0.4 }, { amp: 0.55, freq: 3, phase: 1.9 },
+  { amp: 0.42, freq: 5, phase: 3.1 }, { amp: 0.26, freq: 7, phase: 5.0 },
+  { amp: 0.16, freq: 9, phase: 2.2 },
+];
+const BASE_R = 9.0;
+function coastRadius(angle) { let r = BASE_R; for (const t of COAST_TERMS) r += t.amp * Math.sin(angle * t.freq + t.phase); return r; }
+
+// Returns LOCAL design height (before ISLAND_SCALE) – use for objects inside island group.
+function terrainLocalHeight(x, z) {
+  const a = Math.atan2(x, z);
+  const cR = coastRadius(a);
+  const d = Math.hypot(x, z);
+  const t = Math.min(1, d / Math.max(0.001, cR));
+  const shoreline = 0.05;
+  const beachTop = 0.42;
+  const plateauY = 0.98;
+  let h;
+  if (t >= 0.92) {
+    const k = (t - 0.92) / 0.08;
+    h = THREE.MathUtils.lerp(beachTop * 0.55, shoreline, k);
+  } else if (t >= 0.55) {
+    const k = (0.92 - t) / 0.37;
+    h = THREE.MathUtils.lerp(beachTop * 0.55, beachTop, Math.min(1, k));
+  } else if (t >= 0.30) {
+    const k = (0.55 - t) / 0.25;
+    h = THREE.MathUtils.lerp(beachTop, plateauY - 0.12, Math.min(1, k));
+  } else {
+    h = plateauY;
+  }
+  h += Math.sin(x * 0.35) * 0.018 + Math.cos(z * 0.32) * 0.018;
+  return h;
+}
+// World-space height lookup
+function getTerrainHeight(x, z) {
+  const lx = x / ISLAND_SCALE, lz = z / ISLAND_SCALE;
+  return terrainLocalHeight(lx, lz) * ISLAND_SCALE;
+}
+
+/* ---------- Island geometry ---------- */
+function makeOrganicLayers() {
+  const SEG = 128;
+
+  // Underwater base
+  {
+    const pts = [];
+    for (let i = 0; i <= SEG; i++) { const a = i / SEG * Math.PI * 2; const r = coastRadius(a) * 1.04; pts.push({ x: Math.cos(a) * r, z: Math.sin(a) * r }); }
+    const pos = []; const idx = []; const top = -0.15; const bot = -2.4;
+    for (let i = 0; i <= SEG; i++) { const p = pts[i]; pos.push(p.x, top, p.z); pos.push(p.x, bot, p.z); }
+    for (let i = 0; i < SEG; i++) { const a0 = i * 2, b0 = i * 2 + 1, a1 = (i + 1) * 2, b1 = (i + 1) * 2 + 1; idx.push(a0, b0, a1, a1, b0, b1); }
+    const centerIdx = pos.length / 3; pos.push(0, top, 0);
+    for (let i = 0; i < SEG; i++) idx.push(centerIdx, i * 2, (i + 1) * 2);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, mat(0x8aa79f, { roughness: 0.95 }));
+    mesh.receiveShadow = true; island.add(mesh);
+  }
+
+  // Terrain surface
+  {
+    const RINGS = 44;
+    const pos = []; const idx = [];
+    pos.push(0, terrainLocalHeight(0, 0), 0);
+    for (let ri = 1; ri <= RINGS; ri++) {
+      const rr = ri / RINGS;
+      for (let si = 0; si < SEG; si++) {
+        const a = si / SEG * Math.PI * 2;
+        const cR = coastRadius(a);
+        const r = cR * rr;
+        const x = Math.cos(a) * r, z = Math.sin(a) * r;
+        pos.push(x, terrainLocalHeight(x, z), z);
+      }
+    }
+    for (let si = 0; si < SEG; si++) {
+      const next = (si + 1) % SEG;
+      idx.push(0, 1 + si, 1 + next);
+    }
+    for (let ri = 1; ri < RINGS; ri++) {
+      const baseA = 1 + (ri - 1) * SEG;
+      const baseB = 1 + ri * SEG;
+      for (let si = 0; si < SEG; si++) {
+        const a0 = baseA + si;
+        const a1 = baseA + ((si + 1) % SEG);
+        const b0 = baseB + si;
+        const b1 = baseB + ((si + 1) % SEG);
+        idx.push(a0, b0, a1, a1, b0, b1);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx); geo.computeVertexNormals();
+
+    const colors = new Float32Array(pos.length);
+    const cBeach = new THREE.Color(0xe9d3a8);
+    const cGrass = new THREE.Color(0x9ed996);
+    const cDeepGrass = new THREE.Color(0x86c98a);
+    const cRim = new THREE.Color(0xe6cf9e);
+    for (let i = 0; i < pos.length; i += 3) {
+      const y = pos[i + 1];
+      let c;
+      if (y < 0.30) c = cRim.clone().lerp(cBeach, THREE.MathUtils.clamp(y / 0.30, 0, 1));
+      else if (y < 0.62) c = cBeach.clone().lerp(cGrass, THREE.MathUtils.clamp((y - 0.30) / 0.32, 0, 1));
+      else c = cGrass.clone().lerp(cDeepGrass, THREE.MathUtils.clamp((y - 0.62) / 0.4, 0, 1));
+      colors[i] = c.r; colors[i + 1] = c.g; colors[i + 2] = c.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+    mesh.castShadow = true; mesh.receiveShadow = true; island.add(mesh);
+  }
+}
+makeOrganicLayers();
+
+// Shore pebbles & rocks
+for (let i = 0; i < 44; i++) {
+  const a = rand(0, Math.PI * 2); const cR = coastRadius(a); const r = rand(cR * 0.80, cR * 0.92);
+  const lx = Math.cos(a) * r, lz = Math.sin(a) * r;
+  const s = rand(0.06, 0.14);
+  const sp = new THREE.Mesh(new THREE.CircleGeometry(s, 6), mat(0xd9c096, { roughness: 1 }));
+  sp.rotation.x = -Math.PI / 2;
+  sp.position.set(lx, terrainLocalHeight(lx, lz) + 0.02, lz);
+  island.add(sp);
+}
+for (let i = 0; i < 14; i++) {
+  const a = rand(0, Math.PI * 2); const cR = coastRadius(a); const r = cR * rand(0.94, 1.04); const s = rand(0.35, 1.0);
+  const lx = Math.cos(a) * r, lz = Math.sin(a) * r;
+  const lh = terrainLocalHeight(lx, lz);
+  const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), mat(0xb9c2bd, { roughness: 1, flatShading: true }));
+  rk.position.set(lx, lh + s * 0.5 - 0.05, lz);
+  rk.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3));
+  rk.castShadow = true; rk.receiveShadow = true; island.add(rk);
+}
+
+/* ============================================================
+   OCEAN
+   ============================================================ */
+const oceanGeo = new THREE.PlaneGeometry(620, 620, 140, 140);
+const oceanUniforms = {
+  uTime: { value: 0 },
+  uShallow: { value: new THREE.Color(0x9ce8e2) },
+  uMid: { value: new THREE.Color(0x6fd3d8) },
+  uDeep: { value: new THREE.Color(0x45b3c9) },
+  uSun: { value: new THREE.Color(0xfff3d6) },
+  uNight: { value: 0 }
+};
+const oceanMat = new THREE.ShaderMaterial({
+  uniforms: oceanUniforms, transparent: true,
+  vertexShader: `
+    uniform float uTime;
+    varying vec3 vWorld;
+    varying float vWave;
+    varying float vDamp;
+    float coastR(float a){
+      return 9.0 + 0.85*sin(a*2.0+0.4) + 0.55*sin(a*3.0+1.9) + 0.42*sin(a*5.0+3.1) + 0.26*sin(a*7.0+5.0) + 0.16*sin(a*9.0+2.2);
+    }
+    void main(){
+      vec3 p = position;
+      float t = uTime;
+      float dist = length(p.xy);
+      float ang = atan(p.x, -p.y);
+      float cr = coastR(ang) * 1.12;
+      float edge = smoothstep(cr * 0.90, cr * 1.35, dist);
+      float damp = mix(0.10, 1.0, edge);
+      vDamp = damp;
+      float w1 = sin(p.x*0.16 + t*0.85)*0.35 + cos(p.y*0.21 + t*0.65)*0.28;
+      float w2 = sin((p.x*0.37+p.y*0.22) + t*1.35)*0.14 + cos((p.x*0.23-p.y*0.41) + t*1.05)*0.11;
+      float w3 = sin((p.x-p.y)*0.09 + t*0.42)*0.20;
+      float h = (w1+w2+w3);
+      h = clamp(h, -0.045, 0.045) * damp;
+      p.z += h;
+      vWave = h;
+      vec4 wp = modelMatrix*vec4(p,1.0);
+      vWorld = wp.xyz;
+      gl_Position = projectionMatrix*viewMatrix*wp;
+    }`,
+  fragmentShader: `
+    uniform vec3 uShallow; uniform vec3 uMid; uniform vec3 uDeep; uniform vec3 uSun;
+    uniform float uTime; uniform float uNight;
+    varying vec3 vWorld; varying float vWave; varying float vDamp;
+    float coastR(float a){
+      return 9.0 + 0.85*sin(a*2.0+0.4) + 0.55*sin(a*3.0+1.9) + 0.42*sin(a*5.0+3.1) + 0.26*sin(a*7.0+5.0) + 0.16*sin(a*9.0+2.2);
+    }
+    void main(){
+      float d = length(vWorld.xz);
+      float a = atan(vWorld.x, vWorld.z);
+      float cR = coastR(a) * 1.12;
+      float deepMix = smoothstep(cR+1.0, cR+26.0, d);
+      float midMix = smoothstep(cR-1.5, cR+12.0, d);
+      vec3 col = mix(uShallow, uMid, midMix);
+      col = mix(col, uDeep, deepMix);
+      float crest = smoothstep(0.005, 0.045, vWave);
+      col += uSun * crest * 0.18;
+      float trough = smoothstep(-0.005, -0.045, vWave);
+      col *= (1.0 - trough * 0.08);
+      float roll = 0.5 + 0.5 * sin(vWorld.x * 0.14 + uTime * 0.35) * cos(vWorld.z * 0.11 - uTime * 0.27);
+      col += uSun * roll * 0.02 * (1.0 - deepMix);
+      float foamEdge = smoothstep(cR*0.95, cR*1.01, d) * (1.0 - smoothstep(cR*1.01, cR*1.22, d));
+      float foamPulse = 0.65 + 0.35 * sin(uTime * 1.2 + a * 3.0);
+      col = mix(col, vec3(1.0), foamEdge * clamp(foamPulse, 0.0, 1.0) * 0.35);
+      col = mix(col, col * vec3(0.55, 0.68, 0.9), uNight * 0.55);
+      gl_FragColor = vec4(col, 0.96);
+    }`,
+  side: THREE.DoubleSide
+});
+const ocean = new THREE.Mesh(oceanGeo, oceanMat);
+ocean.rotation.x = -Math.PI / 2;
+ocean.position.y = WATER_LEVEL;
+scene.add(ocean);
+
+/* ============================================================
+   DOCK
+   ============================================================ */
+const dock = new THREE.Group();
+const dockA = 0.02;
+const dockR = coastRadius(dockA);
+const dockStartZ = dockR * 0.72;
+dock.position.set(0, 0, dockStartZ);
+island.add(dock);
+const plankMat = mat(0xb98a5a, { roughness: 0.9 });
+const plankCount = 9;
+const localDockHeight = terrainLocalHeight(0, dockStartZ);
+for (let i = 0; i < plankCount; i++) {
+  const plank = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 0.5), plankMat);
+  const plankY = localDockHeight + 0.30;
+  plank.position.set(0, plankY, i * 0.52 + 0.3); plank.castShadow = true; plank.receiveShadow = true; dock.add(plank);
+  if (i % 2 === 0) for (const sx of [-0.9, 0.9]) {
+    const postLen = 4.2;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, postLen, 8), mat(0x8a6a44));
+    post.position.set(sx, plankY - postLen / 2 + 0.15, i * 0.52 + 0.3);
+    post.castShadow = true;
+    dock.add(post);
+  }
+}
+
+/* ============================================================
+   TREES / BUSHES / FLOWERS
+   ============================================================ */
+function groundObject(obj, extraSink) {
+  extraSink = extraSink === undefined ? -0.02 : extraSink;
+  const box = new THREE.Box3().setFromObject(obj);
+  const groundY = getTerrainHeight(obj.position.x, obj.position.z);
+  obj.position.y += groundY - box.min.y + extraSink;
+  return obj;
+}
+
+function makeTree(type, x, z, scale) {
+  scale = scale || 1;
+  const g = new THREE.Group();
+  g.position.set(x, 0, z); g.scale.setScalar(scale);
+  const trunkH = type === 'sakura' ? 1.4 : type === 'pine' ? 1.1 : 1.2;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, trunkH, 7), mat(0x8a6a44));
+  trunk.position.y = trunkH / 2; trunk.castShadow = true; g.add(trunk);
+  if (type === 'pine') {
+    for (let i = 0; i < 3; i++) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.9 - i * 0.22, 0.9, 8), mat(0x6fae7a, { roughness: 0.9 }));
+      cone.position.y = trunkH + 0.2 + i * 0.55; cone.castShadow = true; g.add(cone);
+    }
+  } else {
+    const col = type === 'sakura' ? 0xf7b8cf : type === 'fruit' ? 0x9ed996 : 0x8fd08a;
+    for (let i = 0; i < 3; i++) {
+      const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75 + Math.random() * 0.2, 1), mat(col, { roughness: 0.85, flatShading: true }));
+      s.position.set(rand(-0.4, 0.4), trunkH + 0.7 + rand(-0.1, 0.4), rand(-0.4, 0.4)); s.castShadow = true; g.add(s);
+    }
+  }
+  island.add(g);
+  groundObject(g, -0.02);
+  return g;
+}
+function makeBush(x, z) {
+  const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), mat(0x7fc47f, { flatShading: true }));
+  b.position.set(x, 0, z); b.castShadow = true; b.receiveShadow = true; island.add(b);
+  groundObject(b, -0.02);
+  return b;
+}
+const flowerColors = [0xff8fab, 0xffd166, 0xf7a8c0, 0xa0e0ff, 0xffb3c1, 0xc0e89a];
+function makeFlowers(x, z) {
+  for (let i = 0; i < 5; i++) {
+    const fx = x + rand(-0.55, 0.55), fz = z + rand(-0.55, 0.55);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.22, 4), mat(0x6fae7a));
+    stem.position.set(fx, 0.11, fz); island.add(stem);
+    groundObject(stem, -0.01);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.08, 7, 6), mat(flowerColors[Math.floor(Math.random() * flowerColors.length)]));
+    head.position.set(fx, 0.30, fz); island.add(head);
+    groundObject(head, -0.01);
+  }
+}
+const treeAngles = [-2.6, -1.5, -0.4, 0.6, 1.6, 2.6, 3.4, -3.4, -0.9, 0.9];
+treeAngles.forEach((a, i) => {
+  const cR = coastRadius(a); const r = cR * rand(0.66, 0.82);
+  const x = Math.cos(a) * r, z = Math.sin(a) * r;
+  const type = ['pine', 'sakura', 'fruit'][i % 3];
+  makeTree(type, x, z, rand(0.85, 1.15));
+});
+for (let i = 0; i < 10; i++) { const a = rand(0, Math.PI * 2); const cR = coastRadius(a); const r = cR * rand(0.55, 0.75); makeBush(Math.cos(a) * r, Math.sin(a) * r); }
+for (let i = 0; i < 7; i++) { const a = rand(0, Math.PI * 2); const cR = coastRadius(a); const r = cR * rand(0.45, 0.68); makeFlowers(Math.cos(a) * r, Math.sin(a) * r); }
+
+/* ---------- Lanterns ---------- */
+const lanterns = [];
+function addLantern(parent) {
+  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe6a3, transparent: true, opacity: 0.4 });
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), bulbMat);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.18, 8), mat(0x5a4a3a)); cap.position.y = 0.16;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 6), mat(0x5a4a3a)); pole.position.y = -0.35;
+  parent.add(bulb); parent.add(cap); parent.add(pole);
+  lanterns.push({ bulb, mat: bulbMat });
+}
+{
+  const pLantern = new THREE.Group();
+  pLantern.position.set(0, localDockHeight + 0.30 + 0.55, plankCount * 0.52 + 0.3);
+  dock.add(pLantern);
+  addLantern(pLantern);
+}
+{
+  const lanternAngles = [-1.4, -0.3, 0.8, 1.7, 2.4, -2.1];
+  lanternAngles.forEach(a => {
+    const cR = coastRadius(a); const r = cR * 0.55;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const g = new THREE.Group(); g.position.set(x, 0, z); island.add(g); addLantern(g);
+    groundObject(g, -0.02);
+  });
+}
+
+/* ============================================================
+   BOAT / CLOUDS
+   ============================================================ */
+const boat = new THREE.Group();
+const boatA = 1.2; const boatR = coastRadius(boatA) + 4.0;
+boat.position.set(Math.cos(boatA) * boatR * ISLAND_SCALE, WATER_LEVEL + 0.1, Math.sin(boatA) * boatR * ISLAND_SCALE);
+scene.add(boat);
+(function makeBoat() {
+  const hull = new THREE.Mesh(new THREE.CapsuleGeometry(0.6, 1.8, 6, 10), mat(0xe8b894, { roughness: 0.9 }));
+  hull.rotation.z = Math.PI / 2; hull.rotation.x = Math.PI / 2; hull.position.y = -0.7; hull.scale.set(1, 0.6, 1); boat.add(hull);
+  const inner = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.15, 0.7), mat(0xcaa07a)); inner.position.y = -0.6; boat.add(inner);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 6), mat(0x8a6a44)); mast.position.y = 0.4; boat.add(mast);
+  const sailGeo = new THREE.BufferGeometry();
+  sailGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 1.6, 0, 1.2, 0.4, 0], 3));
+  sailGeo.computeVertexNormals();
+  const sail = new THREE.Mesh(sailGeo, new THREE.MeshStandardMaterial({ color: 0xfff4e0, side: THREE.DoubleSide, roughness: 0.9 }));
+  sail.position.set(0.05, 0.3, 0); boat.add(sail);
+})();
+
+const clouds = [];
+function makeCloud(x, y, z, s) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(s);
+  for (let i = 0; i < 5; i++) {
+    const p = new THREE.Mesh(new THREE.SphereGeometry(rand(0.8, 1.4), 8, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.95 }));
+    p.position.set(rand(-1.8, 1.8), rand(-0.3, 0.4), rand(-0.6, 0.6)); g.add(p);
+  }
+  g.userData.speed = rand(0.15, 0.35); scene.add(g); clouds.push(g);
+}
+makeCloud(-22, 18, -14, 1.4); makeCloud(20, 20, -20, 1.1); makeCloud(-30, 16, -6, 1.2); makeCloud(26, 15, 10, 1.0); makeCloud(0, 22, -30, 1.5);
+
+/* ============================================================
+   JUMPING FISHES
+   ============================================================ */
+const fishGroup = new THREE.Group(); scene.add(fishGroup);
+const fishes = [];
+const FISH_COUNT = 4;
+for (let i = 0; i < FISH_COUNT; i++) {
+  const fish = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), mat(0xffb070, { roughness: 0.6 }));
+  body.scale.set(1, 0.6, 1.8); fish.add(body);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.25, 6), mat(0xff9050));
+  tail.rotation.x = Math.PI / 2; tail.position.z = -0.28; fish.add(tail);
+  fish.visible = false;
+  fishGroup.add(fish);
+  const splash = new THREE.Mesh(
+    new THREE.RingGeometry(0.1, 0.14, 20),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false })
+  );
+  splash.rotation.x = -Math.PI / 2;
+  splash.position.y = WATER_LEVEL + 0.01;
+  scene.add(splash);
+  fishes.push({ mesh: fish, splash, t: -1, dur: 1.3, start: new THREE.Vector3(), end: new THREE.Vector3(), peak: 2.0 });
+}
+function pickWaterSpotNearIsland() {
+  const a = rand(0, Math.PI * 2);
+  const cR = coastRadius(a) * ISLAND_SCALE;
+  const r = cR + rand(1.2, 6.0);
+  return new THREE.Vector3(Math.cos(a) * r, WATER_LEVEL, Math.sin(a) * r);
+}
+let fishTimer = 0;
+function launchFish() {
+  const f = fishes[Math.floor(Math.random() * fishes.length)];
+  const s = pickWaterSpotNearIsland();
+  const e = pickWaterSpotNearIsland();
+  f.start.copy(s); f.end.copy(e);
+  f.peak = 1.4 + Math.random() * 0.9;
+  f.t = 0; f.dur = 1.25 + Math.random() * 0.3;
+  f.mesh.visible = true;
+  f.splash.position.set(s.x, WATER_LEVEL + 0.01, s.z);
+  f.splash.material.opacity = 0.7;
+  f.splash.scale.setScalar(1);
+}
+function updateFishes(dt) {
+  fishTimer += dt;
+  if (fishTimer >= 15) { fishTimer = 0; launchFish(); }
+  fishes.forEach(f => {
+    if (f.t < 0) return;
+    f.t += dt;
+    const k = Math.min(1, f.t / f.dur);
+    const x = THREE.MathUtils.lerp(f.start.x, f.end.x, k);
+    const z = THREE.MathUtils.lerp(f.start.z, f.end.z, k);
+    const y = WATER_LEVEL + Math.sin(k * Math.PI) * f.peak;
+    f.mesh.position.set(x, y, z);
+    f.mesh.rotation.y = Math.atan2(f.end.x - f.start.x, f.end.z - f.start.z);
+    f.mesh.rotation.x = -Math.cos(k * Math.PI) * 0.9;
+    f.splash.material.opacity = Math.max(0, 0.7 - k * 0.8);
+    f.splash.scale.setScalar(1 + k * 2.4);
+    if (k >= 1) { f.t = -1; f.mesh.visible = false; f.splash.material.opacity = 0; }
+  });
+}
+
+/* ============================================================
+   BUILDINGS
+   ============================================================ */
+const buildingsGroup = new THREE.Group(); island.add(buildingsGroup);
+const buildingMeshes = [];
+
+let windowMeshes = [];
+function windowMat(night) {
+  return new THREE.MeshStandardMaterial({ color: night ? 0xffd98a : 0xbfe3f0, emissive: night ? 0xffb84d : 0x000000, emissiveIntensity: night ? 1.2 : 0, roughness: 0.4 });
+}
+function addWindow(g, x, y, z, w, h) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w || 0.55, h || 0.5, 0.06), windowMat(false));
+  m.position.set(x, y, z); m.name = 'window'; g.add(m); windowMeshes.push(m); return m;
+}
+
+function makeCafe() {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.1, 1.8), mat(0xf6d9b9)); base.position.y = 0.55; base.castShadow = true; base.receiveShadow = true; g.add(base);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.7, 0.9, 4), mat(0xb85a4a)); roof.position.y = 1.5; roof.rotation.y = Math.PI / 4; roof.castShadow = true; g.add(roof);
+  for (let i = 0; i < 5; i++) { const col = i % 2 === 0 ? 0xe07856 : 0xfff4e0; const aw = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.6), new THREE.MeshStandardMaterial({ color: col })); aw.position.set(-0.84 + 0.42 * i, 1.0, 0.95); g.add(aw); }
+  addWindow(g, 0.5, 0.6, 0.9);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.9, 0.06), mat(0x8a5a3a)); door.position.set(-0.5, 0.45, 0.9); g.add(door);
+  return g;
+}
+function makeDinner() {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.2, 1.8), mat(0xf0cbb0)); base.position.y = 0.6; base.castShadow = true; base.receiveShadow = true; g.add(base);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.7, 1.0, 4), mat(0xc96a55)); roof.position.y = 1.65; roof.rotation.y = Math.PI / 4; roof.castShadow = true; g.add(roof);
+  addWindow(g, 0.55, 0.7, 0.92, 0.6, 0.55);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 0.06), mat(0x8a5a3a)); door.position.set(-0.55, 0.5, 0.92); g.add(door);
+  return g;
+}
+function makePark() {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.6, 7), mat(0x8a6a44)); trunk.position.y = 0.8; trunk.castShadow = true; g.add(trunk);
+  for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.7 + Math.random() * 0.2, 1), mat(0xf7b8cf, { flatShading: true })); s.position.set(rand(-0.5, 0.5), 1.9 + rand(-0.2, 0.4), rand(-0.5, 0.5)); s.castShadow = true; g.add(s); }
+  const bench = new THREE.Group(); bench.position.set(0.95, 0.02, 0.6); g.add(bench);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.1, 0.35), mat(0xc9955f)); seat.position.y = 0.4; bench.add(seat);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.35, 0.08), mat(0xc9955f)); back.position.set(0, 0.6, -0.16); bench.add(back);
+  for (const sx of [-0.35, 0.35]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.4, 0.3), mat(0x8a6a44)); leg.position.set(sx, 0.2, 0); bench.add(leg); }
+  return g;
+}
+function makeBeach() {
+  const g = new THREE.Group();
+  const bw = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.1, 0.9), mat(0xb98a5a)); bw.position.set(0, 0.05, 0.4); bw.receiveShadow = true; g.add(bw);
+  for (let i = 0; i < 6; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.9), mat(i % 2 === 0 ? 0xfff4e0 : 0xb98a5a)); p.position.set(-0.92 + i * 0.36, 0.09, 0.4); g.add(p); }
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.8, 6), mat(0xdddddd)); pole.position.set(0.6, 0.9, 0.4); g.add(pole);
+  const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.0, 0.55, 10), mat(0xe8604a)); canopy.position.set(0.6, 1.75, 0.4); canopy.castShadow = true; g.add(canopy);
+  return g;
+}
+function makeCinema() {
+  const g = new THREE.Group();
+  const house = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.2, 1.6), mat(0xcdb0e0)); house.position.y = 0.6; house.castShadow = true; house.receiveShadow = true; g.add(house);
+  for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(2.05 - i * 0.3, 0.18, 1.65 - i * 0.3), mat(0x9a6b8a, { roughness: 0.95 })); s.position.y = 1.35 + i * 0.2; s.castShadow = true; g.add(s); }
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.6, 0.06), windowMat(false)); screen.position.set(0.15, 0.7, 0.83); screen.name = 'window'; g.add(screen); windowMeshes.push(screen);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.9, 0.06), mat(0x7a5230)); door.position.set(-0.75, 0.45, 0.83); g.add(door);
+  return g;
+}
+function makeConcert() {
+  const g = new THREE.Group();
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.2, 10), mat(0xb98a5a)); floor.position.y = 0.1; floor.receiveShadow = true; g.add(floor);
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4; const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.4, 6), mat(0x8a6a44)); post.position.set(Math.cos(a) * 1.0, 0.8, Math.sin(a) * 1.0); g.add(post); }
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.35, 0.55, 8), mat(0x6fae7a)); roof.position.y = 1.75; roof.castShadow = true; g.add(roof);
+  return g;
+}
+function makeMuseum() {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.0, 2.2, 10), mat(0xd9c9a8)); base.position.y = 1.1; base.castShadow = true; base.receiveShadow = true; g.add(base);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.05, 0.9, 10), mat(0x6a8fb0)); roof.position.y = 2.65; roof.castShadow = true; g.add(roof);
+  addWindow(g, 0, 1.7, 0.92, 0.3, 0.4);
+  return g;
+}
+function makePicnic() {
+  const g = new THREE.Group();
+  const tile = 0.5;
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    const c = (i + j) % 2 === 0 ? 0xfff4e0 : 0xe8604a;
+    const t = new THREE.Mesh(new THREE.BoxGeometry(tile, 0.03, tile), mat(c));
+    t.position.set(i * tile - tile, 0.02, j * tile - tile); t.receiveShadow = true; g.add(t);
+  }
+  const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.3, 10), mat(0xb98a5a)); basket.position.set(0.5, 0.18, -0.2); basket.castShadow = true; g.add(basket);
+  return g;
+}
+function makeLighthouse() {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 0.5, 16), mat(0xd9c9a8)); base.position.y = 0.25; g.add(base);
+  for (let i = 0; i < 5; i++) { const rad = 0.55 - 0.05 * (i / 5); const cyl = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad + 0.06, 0.6, 16), new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xe8604a : 0xfff4e0, roughness: 0.85 })); cyl.position.y = 0.8 + i * 0.6; cyl.castShadow = true; g.add(cyl); }
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.4, 12), mat(0x3a3a3a)); top.position.y = 3.7; g.add(top);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffe6a3, transparent: true, opacity: 0.6 })); lamp.position.y = 3.7; g.add(lamp);
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.5, 12), mat(0xe8604a)); cap.position.y = 4.1; g.add(cap);
+  return g;
+}
+function makeHike() {
+  const g = new THREE.Group();
+  for (const sx of [-0.6, 0.6]) for (const sz of [-0.6, 0.6]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.6, 6), mat(0x8a6a44)); leg.position.set(sx, 0.8, sz); g.add(leg); }
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 1.6), mat(0xb98a5a)); deck.position.y = 1.6; deck.castShadow = true; g.add(deck);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(1.2, 0.7, 4), mat(0x6fae7a)); roof.position.y = 2.4; roof.rotation.y = Math.PI / 4; roof.castShadow = true; g.add(roof);
+  return g;
+}
+function makeSweets() {
+  const g = new THREE.Group();
+  const cart = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.9, 1.2), mat(0xffd6e0)); cart.position.y = 0.6; cart.castShadow = true; cart.receiveShadow = true; g.add(cart);
+  const scoop = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), mat(0xfff0f4)); scoop.position.set(0, 1.9, 0.6); g.add(scoop);
+  return g;
+}
+function makeArcade() {
+  const g = new THREE.Group();
+  const shop = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.3, 1.5), mat(0x9ec6f0)); shop.position.y = 0.65; shop.castShadow = true; shop.receiveShadow = true; g.add(shop);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.2, 1.6), mat(0x6a8fb0)); roof.position.y = 1.4; roof.castShadow = true; g.add(roof);
+  addWindow(g, 0.4, 0.7, 0.78, 0.6, 0.55);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.9, 0.06), mat(0x4a5a7a)); door.position.set(-0.7, 0.45, 0.78); g.add(door);
+  return g;
+}
+function makeHome() {
+  const g = new THREE.Group();
+  const a = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.2, 1.6), mat(0xf0d9b5)); a.position.y = 0.6; a.castShadow = true; a.receiveShadow = true; g.add(a);
+  for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(2.0 - i * 0.3, 0.18, 1.7 - i * 0.3), mat(0xc96a55, { roughness: 0.95 })); s.position.y = 1.35 + i * 0.2; s.castShadow = true; g.add(s); }
+  addWindow(g, 0.45, 0.6, 0.82, 0.5, 0.5);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.9, 0.06), mat(0x7a5230)); door.position.set(-0.5, 0.45, 0.82); g.add(door);
+  return g;
+}
+function makeFountain() {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.6, 0.15, 18), mat(0xd9c7a6)); base.position.y = 0.075; base.receiveShadow = true; g.add(base);
+  const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 0.4, 16), mat(0xb9c2bd)); basin.position.y = 0.3; basin.castShadow = true; g.add(basin);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.12, 16), new THREE.MeshStandardMaterial({ color: 0x7fd0e0, roughness: 0.1, metalness: 0.3, transparent: true, opacity: 0.85 })); water.position.y = 0.48; g.add(water);
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 0.8, 10), mat(0xcfd6d2)); pillar.position.y = 0.85; g.add(pillar);
+  const top = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 10), mat(0xffd166)); top.position.y = 1.3; g.add(top);
+  return g;
+}
+
+const builders = { coffee: makeCafe, dinner: makeDinner, walk: makePark, beach: makeBeach, movie: makeCinema, concert: makeConcert, museum: makeMuseum, picnic: makePicnic, trip: makeLighthouse, hike: makeHike, sweet: makeSweets, arcade: makeArcade, home: makeHome, joke: makeFountain };
+
+function slotFor(i) {
+  const ring = i < 4 ? 3.6 : 5.6;
+  const perRing = ring === 3.6 ? 4 : 10;
+  const idx = i < 4 ? i : (i - 4) % perRing;
+  const a = (idx / perRing) * Math.PI * 2 + (ring === 3.6 ? Math.PI / 4 : Math.PI / 10);
+  const maxR = coastRadius(a) * 0.55;
+  const r = Math.min(ring + (i >= 14 ? 1.0 : 0), maxR);
+  return [Math.cos(a) * r, Math.sin(a) * r];
+}
+
+function rebuildBuildings(memories) {
+  memories = Array.isArray(memories) ? memories : [];
+  while (buildingsGroup.children.length) {
+    const c = buildingsGroup.children[0];
+    buildingsGroup.remove(c);
+  }
+  buildingMeshes.length = 0; windowMeshes = [];
+  const visible = memories.filter(m => !m.deletedAt);
+  const sorted = visible.slice().sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
+  sorted.forEach((m, i) => {
+    const pos = slotFor(i); const px = pos[0], pz = pos[1];
+    const localY = terrainLocalHeight(px, pz);
+
+    const patch = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.45, 0.08, 22), mat(0xd8c7a6, { roughness: 1 }));
+    patch.position.set(px, localY + 0.03, pz); patch.receiveShadow = true; buildingsGroup.add(patch);
+
+    const b = builders[m.category] ? builders[m.category]() : makeHome();
+    b.position.set(px, 0, pz);
+    b.rotation.y = Math.atan2(-px, -pz) + (Math.random() - 0.5) * 0.15;
+    b.userData.memId = m.id; b.userData.mem = m; b.userData.kind = m.category;
+    b.userData.hoverVal = 0;
+    buildingsGroup.add(b);
+
+    const box = new THREE.Box3().setFromObject(b);
+    const sink = 0.02;
+    b.position.y += localY - box.min.y - sink;
+    b.userData.baseY = b.position.y;
+    buildingMeshes.push(b);
+
+    for (let k = 0; k < 3; k++) {
+      const a = k / 3 * Math.PI * 2 + Math.random();
+      const bx = px + Math.cos(a) * 1.45, bz = pz + Math.sin(a) * 1.45;
+      const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 1), mat(0x7fc47f, { flatShading: true }));
+      bush.position.set(bx, 0, bz);
+      buildingsGroup.add(bush);
+      const bLocalY = terrainLocalHeight(bx, bz);
+      const bbox = new THREE.Box3().setFromObject(bush);
+      bush.position.y += bLocalY - bbox.min.y - 0.01;
+    }
+  });
+  refreshDayPhase();
+}
+
+/* ============================================================
+   PARTNER CHIBI
+   ============================================================ */
+const partnerGroup = new THREE.Group(); partnerGroup.visible = false; island.add(partnerGroup);
+const partnerState = { active: false, info: null, pos: new THREE.Vector2(2.5, 2.5), target: new THREE.Vector2(2.5, 2.5), phase: 'idle', timer: 0, idleFor: 2 };
+
+function buildChibi(color) {
+  const g = new THREE.Group(); const skin = mat(0xffe0c9);
+  const body = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.6, 10), mat(color)); body.position.y = 0.4; body.castShadow = true; g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 16), skin); head.position.y = 1.05; head.castShadow = true; head.scale.set(1, 0.95, 1); g.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.44, 18, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), mat(0x4a3024)); hair.position.y = 1.09; g.add(hair);
+  for (const sx of [-0.14, 0.14]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), mat(0x2b211c)); eye.position.set(sx, 1.02, 0.34); eye.scale.set(1, 1.2, 0.5); g.add(eye); }
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.02, 6, 12, Math.PI), mat(0xc45c5c)); smile.position.set(0, 0.96, 0.36); smile.rotation.x = Math.PI; g.add(smile);
+  const blushMat = mat(0xffb3c1); for (const sx of [-0.24, 0.24]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), blushMat); b.position.set(sx, 0.98, 0.3); b.scale.set(1, 0.6, 0.5); g.add(b); }
+  for (const sx of [-0.32, 0.32]) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.34, 6), mat(color)); arm.position.set(sx, 0.5, 0); arm.rotation.z = sx > 0 ? -0.5 : 0.5; g.add(arm); }
+  return g;
+}
+let chibiMesh = null;
+function spawnPartner(info) {
+  if (chibiMesh) { partnerGroup.remove(chibiMesh); chibiMesh = null; }
+  const colors = [0xe8604a, 0x5a86e8, 0x6fae7a, 0xc96a9a, 0xe8a13a, 0x8a6ae8];
+  chibiMesh = buildChibi(colors[Math.floor(Math.random() * colors.length)]);
+  const localY = terrainLocalHeight(partnerState.pos.x, partnerState.pos.y);
+  chibiMesh.position.set(partnerState.pos.x, localY, partnerState.pos.y);
+  partnerGroup.add(chibiMesh); partnerGroup.visible = true;
+  partnerState.active = true; partnerState.info = info; partnerState.phase = 'idle'; partnerState.timer = 0;
+}
+function despawnPartner() { partnerGroup.visible = false; partnerState.active = false; partnerState.info = null; }
+function updatePartner(dt) {
+  if (!partnerState.active || !chibiMesh) return;
+  partnerState.timer += dt;
+  if (partnerState.phase === 'walk') {
+    const dx = partnerState.target.x - partnerState.pos.x, dz = partnerState.target.y - partnerState.pos.y;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.1) { partnerState.phase = 'idle'; partnerState.timer = 0; partnerState.idleFor = 2 + Math.random() * 3; }
+    else {
+      const spd = 1.4 * dt, nx = dx / d, nz = dz / d;
+      const maxR = coastRadius(Math.atan2(partnerState.pos.y, partnerState.pos.x)) * 0.8;
+      let px = partnerState.pos.x + nx * spd, pz = partnerState.pos.y + nz * spd;
+      if (Math.hypot(px, pz) > maxR) { px = partnerState.pos.x; pz = partnerState.pos.y; }
+      partnerState.pos.set(px, pz);
+      chibiMesh.rotation.y = Math.atan2(nx, nz);
+      const localY = terrainLocalHeight(px, pz);
+      chibiMesh.position.set(px, localY + Math.abs(Math.sin(partnerState.timer * 8)) * 0.06, pz);
+    }
+  } else if (partnerState.phase === 'idle') {
+    if (partnerState.timer > partnerState.idleFor) {
+      const a = Math.random() * Math.PI * 2, r = 1.5 + Math.random() * 3;
+      partnerState.target.set(Math.cos(a) * r, Math.sin(a) * r);
+      partnerState.phase = 'walk'; partnerState.timer = 0;
+    }
+  }
+}
+
+/* ============================================================
+   INTERACTION
+   ============================================================ */
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let hoveredId = null;
+let downX = 0, downY = 0, downT = 0;
+let onPickCb = null;
+
+function hitBuilding(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(buildingsGroup.children, true);
+  if (hits.length) {
+    let o = hits[0].object;
+    while (o && !o.userData.memId) o = o.parent;
+    if (o) return o;
+  }
+  return null;
+}
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  orbit.dragging = true; orbit.lastX = e.clientX; orbit.lastY = e.clientY;
+  downX = e.clientX; downY = e.clientY; downT = performance.now();
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (orbit.dragging) {
+    const dx = e.clientX - orbit.lastX, dy = e.clientY - orbit.lastY;
+    orbit.lastX = e.clientX; orbit.lastY = e.clientY;
+    orbit.theta -= dx * 0.005;
+    orbit.phi -= dy * 0.005;
+    return;
+  }
+  const o = hitBuilding(e.clientX, e.clientY);
+  const id = o ? o.userData.memId : null;
+  if (id !== hoveredId) {
+    hoveredId = id;
+    renderer.domElement.style.cursor = id ? 'pointer' : 'grab';
+  }
+});
+window.addEventListener('pointerup', e => {
+  if (!orbit.dragging) return;
+  orbit.dragging = false;
+  const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+  if (moved < 6 && performance.now() - downT < 500) {
+    const o = hitBuilding(e.clientX, e.clientY);
+    if (o && onPickCb) onPickCb(o.userData.memId);
+  }
+});
+renderer.domElement.addEventListener('wheel', e => {
+  e.preventDefault();
+  orbit.radius += e.deltaY * 0.03;
+}, { passive: false });
+renderer.domElement.style.cursor = 'grab';
+
+let pinchStart = 0;
+renderer.domElement.addEventListener('touchstart', e => {
+  if (e.touches.length === 2) pinchStart = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+}, { passive: true });
+renderer.domElement.addEventListener('touchmove', e => {
+  if (e.touches.length === 2 && pinchStart > 0) {
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    orbit.radius -= (d - pinchStart) * 0.06;
+    pinchStart = d;
+  }
+}, { passive: true });
+renderer.domElement.addEventListener('touchend', () => { pinchStart = 0; }, { passive: true });
+
+/* ============================================================
+   HEART BURST
+   ============================================================ */
+function burstHearts() {
+  const emojis = ['💗', '💖', '💕', '💞', '🌸'];
+  for (let i = 0; i < 6; i++) {
+    const el = document.createElement('div');
+    el.className = 'float-heart';
+    el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    el.style.left = (20 + Math.random() * 60) + 'vw';
+    el.style.top = (60 + Math.random() * 20) + 'vh';
+    el.style.animationDelay = (Math.random() * 0.4) + 's';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+}
+
+/* ============================================================
+   DAY PHASE
+   ============================================================ */
+let currentPhase = 'day';
+function berlinHour() {
+  try {
+    const fmt = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit', hour12: false });
+    const parts = fmt.formatToParts(new Date());
+    const hh = parseInt((parts.find(p => p.type === 'hour') || {}).value, 10);
+    const mm = parseInt((parts.find(p => p.type === 'minute') || {}).value, 10);
+    if (!isNaN(hh) && !isNaN(mm)) return hh + mm / 60;
+  } catch (e) {}
+  const d = new Date(); return d.getHours() + d.getMinutes() / 60;
+}
+function phaseFromHour(h) {
+  if (h >= 5 && h < 8) return 'dawn';
+  if (h >= 8 && h < 17) return 'day';
+  if (h >= 17 && h < 20.5) return 'sunset';
+  return 'night';
+}
+const PHASES = {
+  dawn:   { top: 0xffd6c2, bottom: 0xfff1dc, skyBg: 'linear-gradient(#ffd9c7,#ffeede)', sun: 0xffe0b0, sunI: 1.05, hemi: 0xffe6d0, amb: 0.34, night: 0.12, star: 0.15 },
+  day:    { top: 0x9ed7ff, bottom: 0xfff0d9, skyBg: 'linear-gradient(#bfe6ff,#e9f7ef)', sun: 0xfff2d6, sunI: 1.55, hemi: 0xdff1ff, amb: 0.28, night: 0.0, star: 0.0 },
+  sunset: { top: 0xf7a98c, bottom: 0xffe6b8, skyBg: 'linear-gradient(#ffc9a8,#ffe6c9)', sun: 0xffb877, sunI: 1.25, hemi: 0xffd0b0, amb: 0.30, night: 0.30, star: 0.35 },
+  night:  { top: 0x1a2740, bottom: 0x2d3e57, skyBg: 'linear-gradient(#16233d,#283a52)', sun: 0x8fa9d8, sunI: 0.55, hemi: 0x40587a, amb: 0.22, night: 1.0, star: 1.0 },
+};
+function refreshDayPhase() {
+  const h = berlinHour();
+  const ph = phaseFromHour(h);
+  if (ph === currentPhase) { if (ph === 'night') setWindowsNight(true); return; }
+  currentPhase = ph;
+  const p = PHASES[ph];
+  skyMat.uniforms.topColor.value.setHex(p.top);
+  skyMat.uniforms.bottomColor.value.setHex(p.bottom);
+  wrap.style.background = p.skyBg;
+  sun.color.setHex(p.sun); sun.intensity = p.sunI;
+  hemi.color.setHex(p.hemi);
+  ambient.intensity = p.amb;
+  oceanUniforms.uNight.value = p.night;
+  starMat.opacity = p.star;
+  setWindowsNight(ph === 'night' || ph === 'sunset');
+  if (ph === 'sunset') sun.position.set(-20, 14, 20);
+  else if (ph === 'dawn') sun.position.set(10, 12, 22);
+  else if (ph === 'night') sun.position.set(-12, 22, 8);
+  else sun.position.set(22, 30, 14);
+}
+function setWindowsNight(on) {
+  windowMeshes.forEach(m => {
+    if (m.material) {
+      m.material.color.setHex(on ? 0xffd98a : 0xbfe3f0);
+      m.material.emissive.setHex(on ? 0xffb84d : 0x000000);
+      m.material.emissiveIntensity = on ? 1.2 : 0;
+    }
+  });
+  lanterns.forEach(l => { l.mat.opacity = on ? 0.95 : 0.35; });
+}
+function phaseFromName(name) {
+  const p = PHASES[name] || PHASES.day;
+  return p;
+}
+
+/* ============================================================
+   PUBLIC SCENE API
+   ============================================================ */
+window.__createScene = function (opts) {
+  onPickCb = opts && opts.onPick ? opts.onPick : null;
+  return {
+    rebuildBuildings,
+    setPartner: (info) => { if (info) spawnPartner(info); else despawnPartner(); },
+    burstHearts,
+    refreshDayPhase,
+    popIn: (id) => {
+      const b = buildingMeshes.find(x => x.userData.memId === id);
+      if (b) { b.userData._pop = 0.001; }
+    }
+  };
+};
+
+/* ============================================================
+   ANIMATE
+   ============================================================ */
+let lastT = performance.now();
+let clock = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  const nowT = performance.now();
+  const dt = Math.min(0.05, (nowT - lastT) / 1000);
+  lastT = nowT; clock += dt;
+
+  applyOrbitToCamera(false);
+
+  oceanUniforms.uTime.value = clock;
+
+  clouds.forEach(c => { c.position.x += c.userData.speed * dt; if (c.position.x > 60) c.position.x = -60; });
+
+  boat.position.y = WATER_LEVEL + 0.1 + Math.sin(clock * 0.8) * 0.06;
+  boat.rotation.z = Math.sin(clock * 0.6) * 0.04;
+  boat.rotation.x = Math.cos(clock * 0.5) * 0.03;
+
+  updateFishes(dt);
+  updatePartner(dt);
+
+  buildingMeshes.forEach(b => {
+    if (b.userData._pop !== undefined) {
+      b.userData._pop += dt;
+      const k = Math.min(1, b.userData._pop / 0.5);
+      const s = 1 + Math.sin(k * Math.PI) * 0.15;
+      b.scale.setScalar(s);
+      if (k >= 1) { b.scale.setScalar(1); delete b.userData._pop; }
+    }
+    if (b.userData.hoverVal !== undefined) {
+      const target = (hoveredId === b.userData.memId) ? 1 : 0;
+      b.userData.hoverVal += (target - b.userData.hoverVal) * Math.min(1, dt * 10);
+      b.position.y = b.userData.baseY + b.userData.hoverVal * 0.12;
+    }
+  });
+
+  stars.rotation.y += dt * 0.008;
+
+  renderer.render(scene, camera);
+}
+
+/* ---------- Resize ---------- */
+function onResize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+window.addEventListener('resize', onResize);
+
+/* ---------- Start ---------- */
+refreshDayPhase();
+animate();
+</script>
+</body>
+</html>
